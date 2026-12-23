@@ -90,8 +90,8 @@ El panel está en español; lo que Sara escribe se publica tal cual en la web, e
 
 | Sección | Qué se edita |
 |---|---|
-| Portada y biografía | Foto de portada, frase, retrato, párrafos de la biografía y repertorio |
-| Galería | Subida múltiple de fotos, pie, crédito del fotógrafo, formato y orden |
+| Portada y biografía | Foto de portada, frase, retrato (con su encuadre), párrafos de la biografía y repertorio |
+| Galería | Subida múltiple de fotos, encuadre, pie, crédito del fotógrafo, formato y orden |
 | Vídeos | Se pega el enlace de YouTube; título, subtítulo y crédito |
 | Agenda | Actuaciones; se ordenan solas por fecha y pasan a «Past» cuando la fecha ya ha pasado |
 | Contacto | Email, agencia, dossier de prensa (PDF) y redes sociales |
@@ -101,6 +101,11 @@ El panel está en español; lo que Sara escribe se publica tal cual en la web, e
 Detalles:
 - Las fotos se reducen en el navegador antes de subirlas (máx. 2400 px, JPG), así que
   se pueden subir directamente las del fotógrafo o las del móvil.
+- **Encuadre**: bajo la foto de portada, el retrato y cada foto de la galería aparecen
+  vistas previas con la forma con la que se verá la foto en la web (ordenador, móvil…).
+  Se arrastra la foto dentro de ellas para elegir qué parte se ve y se ajusta el zoom
+  (hasta 300 %). Se guarda como `{ x, y, zoom }` en `heroFrame`, `portraitFrame` y en el
+  campo `frame` de cada foto; al subir una foto nueva el encuadre vuelve al centro.
 - Los cambios no se publican hasta pulsar **Guardar cambios** (o Ctrl+S). Si se cierra
   la pestaña con cambios pendientes, el navegador avisa.
 - Cada guardado crea una copia de seguridad en `data/backups/` (se conservan las 30

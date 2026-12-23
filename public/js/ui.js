@@ -6,9 +6,22 @@ const UI = (() => {
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 
+  /** Encuadre elegido en el panel → variables CSS (--fx, --fy, --zoom). */
+  const frameVars = (f) => {
+    if (!f || typeof f !== 'object') return {};
+    const n = (v, min, max) => (Number.isFinite(+v) ? Math.min(max, Math.max(min, +v)) : null);
+    const out = {};
+    const x = n(f.x, 0, 100), y = n(f.y, 0, 100), z = n(f.zoom, 1, 3);
+    if (x != null) out['--fx'] = `${x}%`;
+    if (y != null) out['--fy'] = `${y}%`;
+    if (z != null) out['--zoom'] = String(z);
+    return out;
+  };
+  const frameStyle = (f) => Object.entries(frameVars(f)).map(([k, v]) => `${k}:${v}`).join(';');
+
   /** Imagen con marcador de posición si el archivo aún no existe. */
-  const img = (src, alt = '', cls = '') =>
-    `<img class="${cls}" src="${esc(src)}" alt="${esc(alt)}" loading="lazy"
+  const img = (src, alt = '', cls = '', frame = null) =>
+    `<img class="${cls}" src="${esc(src)}" alt="${esc(alt)}" loading="lazy" style="${esc(frameStyle(frame))}"
       onerror="this.parentNode.classList.add('is-ph');this.remove()">`;
 
   /** Solo deja pasar enlaces http(s), mailto o rutas propias. */
@@ -96,5 +109,5 @@ const UI = (() => {
     $$('.section').forEach(s => { s.classList.add('reveal'); io.observe(s); });
   }
 
-  return { esc, $, $$, img, safeUrl, fmt, eventItem, emptyState, errorState, initHeader, initReveal };
+  return { esc, $, $$, img, frameVars, safeUrl, fmt, eventItem, emptyState, errorState, initHeader, initReveal };
 })();

@@ -114,9 +114,15 @@
       id: 'profile', label: 'Portada y biografía', file: 'profile',
       intro: 'La foto y la frase de la portada, la biografía y el repertorio.',
       fields: [
-        { key: 'hero', label: 'Foto de portada', type: 'image', wide: true, help: 'Horizontal, de al menos 2000 px de ancho. Ocupa toda la pantalla al entrar.' },
+        { key: 'hero', label: 'Foto de portada', type: 'image', wide: true, help: 'Horizontal, de al menos 2000 px de ancho. Ocupa toda la pantalla al entrar.',
+          frame: { key: 'heroFrame', default: { x: 50, y: 25, zoom: 1 }, views: () => [
+            { label: 'Ordenador', ratio: 16 / 9 }, { label: 'Móvil', ratio: 9 / 19 },
+          ] } },
         { key: 'tagline', label: 'Frase bajo el nombre', type: 'textarea', rows: 2 },
-        { key: 'portrait', label: 'Retrato de la biografía', type: 'image', help: 'Vertical (proporción 4:5).' },
+        { key: 'portrait', label: 'Retrato de la biografía', type: 'image', help: 'Vertical (proporción 4:5).',
+          frame: { key: 'portraitFrame', default: { x: 50, y: 50, zoom: 1 }, views: () => [
+            { label: 'Ordenador y móvil', ratio: 4 / 5 },
+          ] } },
         { key: 'bioTitle', label: 'Título de la biografía', type: 'text' },
         { key: 'bio', label: 'Biografía', type: 'paragraphs', help: 'Los dos primeros párrafos se ven siempre; el resto aparece al pulsar «Read more».' },
         {
@@ -136,16 +142,20 @@
       intro: 'Sube varias fotos a la vez y ordénalas con las flechas. El crédito del fotógrafo aparece al ampliar la foto y en el pie de la web.',
       list: {
         addLabel: 'Añadir una foto', bulkUpload: true, addAt: 'start',
-        newItem: () => ({ src: '', caption: '', credit: '', orientation: 'portrait' }),
+        newItem: () => ({ src: '', frame: { x: 50, y: 50, zoom: 1 }, caption: '', credit: '', orientation: 'portrait' }),
         thumb: (g) => g.src,
         summary: (g) => [g.caption || 'Sin pie de foto', g.credit ? `© ${g.credit}` : 'Sin crédito'],
         fields: [
-          { key: 'src', label: 'Foto', type: 'image' },
+          { key: 'src', label: 'Foto', type: 'image',
+            // Proporciones aproximadas de la casilla en la cuadrícula de la web
+            frame: { key: 'frame', default: { x: 50, y: 50, zoom: 1 }, views: (g) => (g.orientation === 'landscape'
+              ? [{ label: 'Ordenador', ratio: 2.25 }, { label: 'Móvil', ratio: 1.45 }]
+              : [{ label: 'Ordenador', ratio: 0.54 }, { label: 'Tablet', ratio: 1 }, { label: 'Móvil', ratio: 1.45 }]) } },
           { type: 'row', fields: [
             { key: 'caption', label: 'Pie de foto', type: 'text', placeholder: 'On stage' },
             { key: 'credit', label: 'Fotógrafo/a (crédito)', type: 'text' },
           ] },
-          { key: 'orientation', label: 'Formato en la cuadrícula', type: 'select', options: [
+          { key: 'orientation', label: 'Formato en la cuadrícula', type: 'select', help: 'Al cambiarlo, revisa el encuadre de la foto.', options: [
             { value: 'portrait', label: 'Vertical' }, { value: 'landscape', label: 'Horizontal (ocupa dos columnas)' },
           ] },
         ],
@@ -276,6 +286,22 @@
   }
 
   /* ------------------------------------------------------------ */
+  /* Avisos de cambio por objeto (para que un campo reaccione a otro) */
+  /* ------------------------------------------------------------ */
+  const watchers = new WeakMap();
+  function watch(obj, el, fn) {
+    if (!watchers.has(obj)) watchers.set(obj, []);
+    watchers.get(obj).push({ el, fn });
+  }
+  function changed(obj) {
+    const list = watchers.get(obj);
+    if (!list) return;
+    const alive = list.filter((w) => w.el.isConnected);
+    watchers.set(obj, alive);
+    alive.forEach((w) => w.fn());
+  }
+
+  /* ------------------------------------------------------------ */
   /* Campos                                                        */
   /* ------------------------------------------------------------ */
   function wrap(f, id, control) {
@@ -295,7 +321,7 @@
     }
 
     const id = nextId();
-    const set = (v) => { obj[f.key] = v; notify(); };
+    const set = (v) => { obj[f.key] = v; notify(); changed(obj); };
 
     switch (f.type) {
       case 'text': case 'email': case 'url': case 'date': case 'time': {
@@ -329,14 +355,17 @@
     const isImage = f.type === 'image';
     const preview = h('div', { class: `media__preview${f.wide ? ' media__preview--wide' : ''}` });
     const pathEl = h('p', { class: 'media__path' });
-    const removeBtn = h('button', { type: 'button', class: 'btn btn--small btn--danger', onclick: () => { obj[f.key] = ''; notify(); paint(); } }, 'Quitar');
+    const resetFrame = () => { if (f.frame) obj[f.frame.key] = { ...f.frame.default }; };
+    const removeBtn = h('button', { type: 'button', class: 'btn btn--small btn--danger', onclick: () => { obj[f.key] = ''; resetFrame(); notify(); paint(); changed(obj); } }, 'Quitar');
     const input = h('input', { id, type: 'file', hidden: true, accept: f.accept || 'image/*', onchange: onFile });
     const box = h('div', { class: 'media' }, preview, h('div', { class: 'media__actions' },
       h('button', { type: 'button', class: 'btn btn--small', onclick: () => input.click() }, isImage ? 'Subir foto' : 'Subir archivo'),
       removeBtn, pathEl, input));
+    const framer = isImage && f.frame ? frameEditor(f, obj, notify) : null;
 
     function paint() {
       const v = obj[f.key];
+      preview.hidden = Boolean(framer && v); // el editor de encuadre ya hace de vista previa
       preview.replaceChildren();
       if (!v) preview.append(isImage ? 'Sin foto' : 'Sin archivo');
       else if (isImage) preview.append(h('img', { src: mediaUrl(v), alt: '', onerror: (e) => e.target.replaceWith('Archivo no encontrado') }));
@@ -353,14 +382,114 @@
         const res = await upload(file, { image: isImage });
         if (isImage && res.kind !== 'image') throw new Error('Ese archivo no es una imagen.');
         obj[f.key] = res.path;
+        resetFrame();
         notify();
         paint();
+        changed(obj);
         toast('Archivo subido. Recuerda guardar los cambios.');
       } catch (e) { toast(e.message, true); }
       finally { box.classList.remove('is-busy'); }
     }
     paint();
-    return wrap(f, id, box);
+    return wrap(f, id, framer ? [box, framer] : box);
+  }
+
+  /**
+   * Encuadre de una foto: se arrastra la imagen dentro de marcos con la
+   * proporción con la que se verá en la web (ordenador, móvil...) y se ajusta
+   * el zoom. Guarda { x, y, zoom } en obj[f.frame.key]; la web lo aplica con
+   * object-position / background-position y transform: scale.
+   */
+  function frameEditor(f, obj, notify) {
+    const cfg = f.frame;
+    const read = () => ({ ...cfg.default, ...(obj[cfg.key] || {}) });
+    const write = (fr) => { obj[cfg.key] = fr; apply(); notify(); };
+    const clamp = (v) => Math.min(100, Math.max(0, Math.round(v * 10) / 10));
+
+    const zoom = h('input', { type: 'range', min: 1, max: 3, step: 0.05, 'aria-label': 'Zoom',
+      oninput: (e) => write({ ...read(), zoom: Number(e.target.value) }) });
+    const zoomOut = h('span', { class: 'framer__value' });
+    const viewsEl = h('div', { class: 'framer__views' });
+    const box = h('div', { class: 'framer' },
+      h('p', { class: 'field__help' }, 'Encuadre: arrastra la foto para elegir qué parte se ve en cada pantalla (también con las flechas del teclado). Con el zoom puedes acercarla.'),
+      viewsEl,
+      h('div', { class: 'framer__tools' },
+        h('label', { class: 'framer__zoom' }, 'Zoom', zoom, zoomOut),
+        h('button', { type: 'button', class: 'btn btn--small', onclick: () => write({ ...cfg.default }) }, 'Restablecer')));
+
+    let imgs = [];
+    let builtFor = '';
+    function apply() {
+      const fr = read();
+      for (const im of imgs) {
+        im.style.setProperty('--fx', `${fr.x}%`);
+        im.style.setProperty('--fy', `${fr.y}%`);
+        im.style.setProperty('--zoom', String(fr.zoom));
+      }
+      zoom.value = String(fr.zoom);
+      zoomOut.textContent = `${Math.round(fr.zoom * 100)} %`;
+    }
+
+    function build() {
+      const src = obj[f.key];
+      box.hidden = !src;
+      const views = src ? cfg.views(obj) : [];
+      const key = `${src}|${views.map((v) => v.ratio).join(',')}`;
+      if (key !== builtFor) {
+        builtFor = key;
+        imgs = [];
+        viewsEl.replaceChildren(...views.map((v) => {
+          const im = h('img', { src: mediaUrl(src), alt: '', draggable: 'false' });
+          imgs.push(im);
+          const frameEl = h('div', { class: 'framer__frame', tabindex: 0, 'aria-label': `Encuadre (${v.label})` }, im);
+          frameEl.style.aspectRatio = String(v.ratio);
+          frameEl.style.width = `min(100%, ${Math.round(180 * v.ratio)}px)`;
+          enableDrag(frameEl, im);
+          return h('figure', { class: 'framer__view' }, frameEl, h('figcaption', {}, v.label));
+        }));
+      }
+      apply();
+    }
+
+    function enableDrag(frameEl, im) {
+      let start = null;
+      frameEl.addEventListener('pointerdown', (e) => {
+        if (!im.naturalWidth) return;
+        e.preventDefault();
+        frameEl.focus();
+        frameEl.setPointerCapture(e.pointerId);
+        const fr = read();
+        const r = frameEl.getBoundingClientRect();
+        const cover = Math.max(r.width / im.naturalWidth, r.height / im.naturalHeight);
+        // Cuántos px se desplaza la foto al pasar el punto de 0 % a 100 %
+        start = { px: e.clientX, py: e.clientY, fr,
+          spanX: fr.zoom * im.naturalWidth * cover - r.width,
+          spanY: fr.zoom * im.naturalHeight * cover - r.height };
+        frameEl.classList.add('is-dragging');
+      });
+      frameEl.addEventListener('pointermove', (e) => {
+        if (!start) return;
+        const fr = { ...read() };
+        if (start.spanX > 0.5) fr.x = clamp(start.fr.x - ((e.clientX - start.px) / start.spanX) * 100);
+        if (start.spanY > 0.5) fr.y = clamp(start.fr.y - ((e.clientY - start.py) / start.spanY) * 100);
+        write(fr);
+      });
+      const end = () => { start = null; frameEl.classList.remove('is-dragging'); };
+      frameEl.addEventListener('pointerup', end);
+      frameEl.addEventListener('pointercancel', end);
+      frameEl.addEventListener('keydown', (e) => {
+        const step = e.shiftKey ? 10 : 2;
+        const d = { ArrowLeft: [step, 0], ArrowRight: [-step, 0], ArrowUp: [0, step], ArrowDown: [0, -step] }[e.key];
+        if (!d) return;
+        e.preventDefault();
+        const fr = read();
+        write({ ...fr, x: clamp(fr.x + d[0]), y: clamp(fr.y + d[1]) });
+      });
+    }
+
+    build();
+    watch(obj, box, build);
+    return box;
   }
 
   function youtubeField(f, obj, notify, id) {
@@ -455,7 +584,11 @@
           const [t, s] = def.summary(item);
           title.textContent = t;
           sub.textContent = s || '';
-          if (thumb) { const src = def.thumb(item); thumb.style.backgroundImage = src ? `url("${mediaUrl(src).replace(/"/g, '%22')}")` : ''; }
+          if (thumb) {
+            const src = def.thumb(item);
+            thumb.style.backgroundImage = src ? `url("${mediaUrl(src).replace(/"/g, '%22')}")` : '';
+            thumb.style.backgroundPosition = item.frame ? `${item.frame.x}% ${item.frame.y}%` : '';
+          }
           if (badge) { const [text, cls] = def.badge(item); badge.textContent = text; badge.className = cls; }
         };
         const itemNotify = () => { notify(); refresh(); };
@@ -536,7 +669,7 @@
   /* Guardar / descartar                                           */
   /* ------------------------------------------------------------ */
   const FILE_NAMES = { profile: 'Perfil', concerts: 'Agenda', videos: 'Vídeos', gallery: 'Galería' };
-  const FIELD_NAMES = { date: 'fecha', time: 'hora', tickets: 'enlace de entradas', url: 'enlace', email: 'email', src: 'foto', youtubeId: 'vídeo', hero: 'foto de portada', portrait: 'retrato', pressKit: 'dossier' };
+  const FIELD_NAMES = { date: 'fecha', time: 'hora', tickets: 'enlace de entradas', url: 'enlace', email: 'email', src: 'foto', youtubeId: 'vídeo', hero: 'foto de portada', portrait: 'retrato', pressKit: 'dossier', heroFrame: 'encuadre de portada', portraitFrame: 'encuadre del retrato', frame: 'encuadre', zoom: 'zoom' };
 
   /** Convierte "concerts[2].date: fecha no válida" en algo legible. */
   function friendlyError(msg) {

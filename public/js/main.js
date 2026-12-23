@@ -6,9 +6,10 @@
   UI.initReveal();
 
   // Fondo del hero (con degradado de respaldo si no hay foto)
-  function setHero(src) {
+  function setHero(src, frame) {
     const heroMedia = $('.hero__media');
     if (!heroMedia || !src) return;
+    for (const [k, v] of Object.entries(UI.frameVars(frame))) heroMedia.style.setProperty(k, v);
     const probe = new Image();
     probe.onload = () => (heroMedia.style.backgroundImage = `url("${encodeURI(src)}")`);
     probe.src = src;
@@ -16,10 +17,10 @@
 
   /* ---------- Perfil / biografía / contacto ---------- */
   DataStore.get('profile').then(p => {
-    setHero(p.hero || 'assets/img/hero.jpg');
+    setHero(p.hero || 'assets/img/hero.jpg', p.heroFrame);
     $('[data-field="tagline"]').textContent = p.tagline || '';
     $('[data-field="bioTitle"]').textContent = p.bioTitle || '';
-    $('[data-field="portrait"]').innerHTML = img(p.portrait, 'Portrait of Sara Sío');
+    $('[data-field="portrait"]').innerHTML = img(p.portrait, 'Portrait of Sara Sío', '', p.portraitFrame);
 
     const body = $('[data-field="bio"]');
     const paragraphs = p.bio || [];
@@ -112,7 +113,7 @@
     photos = list;
     galleryEl.innerHTML = list.map((ph, i) => `
       <button class="gallery__item ${ph.orientation === 'landscape' ? 'is-wide' : ''}" data-index="${i}" aria-label="Enlarge photo: ${esc(ph.caption || '')}">
-        ${img(ph.src, ph.caption)}
+        ${img(ph.src, ph.caption, '', ph.frame)}
       </button>`).join('');
     $$('.gallery__item', galleryEl).forEach(b => b.addEventListener('click', () => openLightbox(+b.dataset.index)));
   }).catch(err => errorState(galleryEl, err));

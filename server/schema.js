@@ -66,6 +66,17 @@ const oneOf = (values) => (v, path) => {
   return s;
 };
 
+/** Número acotado; vacío = valor por defecto. */
+const num = (min, max, def) => (v, path) => {
+  if (v == null || v === '') return def;
+  const n = typeof v === 'number' ? v : typeof v === 'string' ? Number(v) : NaN;
+  if (!Number.isFinite(n)) fail(path, 'debe ser un número');
+  return Math.round(Math.min(max, Math.max(min, n)) * 100) / 100;
+};
+
+/** Encuadre de una foto: punto de interés (x, y en %) y zoom (1 = sin zoom). */
+const frame = (x = 50, y = 50) => obj({ x: num(0, 100, x), y: num(0, 100, y), zoom: num(1, 3, 1) });
+
 const id = () => (v) => (typeof v === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(v) ? v : crypto.randomUUID().slice(0, 8));
 
 const obj = (shape) => (v, path) => {
@@ -88,7 +99,9 @@ const schemas = {
     tagline: str(300),
     bioTitle: str(200),
     hero: media(),
+    heroFrame: frame(50, 25),
     portrait: media(),
+    portraitFrame: frame(),
     bio: list(str(3000), 30),
     repertoire: list(obj({ role: str(120), work: str(160), composer: str(120) }), 200),
     contact: obj({
@@ -125,6 +138,7 @@ const schemas = {
   gallery: list(obj({
     id: id(),
     src: media(),
+    frame: frame(),
     caption: str(200),
     credit: str(160),
     orientation: oneOf(['portrait', 'landscape']),
