@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Panel · Sara Sío</title>
+  <link rel="stylesheet" href="admin.css">
+</head>
+<body>
+
+  <!-- Acceso -->
+  <section class="login" id="login" hidden>
+    <form class="login__card" id="login-form" autocomplete="on">
+      <p class="login__brand">Sara Sío</p>
+      <h1>Panel de edición</h1>
+      <p class="login__note" id="login-note" hidden></p>
+      <label>Usuario
+        <input name="username" autocomplete="username" required>
+      </label>
+      <label>Contraseña
+        <input name="password" type="password" autocomplete="current-password" required>
+      </label>
+      <p class="form-error" id="login-error" role="alert"></p>
+      <button class="btn btn--primary" type="submit">Entrar</button>
+      <a class="login__back" href="/">← Volver a la web</a>
+    </form>
+  </section>
+
+  <!-- Panel -->
+  <div class="app" id="app" hidden>
+    <aside class="sidebar">
+      <p class="sidebar__brand">Sara Sío <span>Panel</span></p>
+      <nav class="tabs" id="tabs" aria-label="Secciones"></nav>
+      <div class="sidebar__foot">
+        <a class="btn btn--ghost" href="/" target="_blank" rel="noopener">Ver la web ↗</a>
+        <button class="btn btn--ghost" id="logout" type="button">Cerrar sesión</button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="main__head">
+        <div>
+          <h1 id="tab-title"></h1>
+          <p class="main__intro" id="tab-intro"></p>
+        </div>
+      </header>
+      <div id="tab-body" class="tab-body"></div>
+    </main>
+
+    <footer class="savebar" id="savebar" hidden>
+      <span class="savebar__msg">Tienes cambios sin guardar</span>
+      <button class="btn btn--ghost" id="discard" type="button">Descartar</button>
+      <button class="btn btn--primary" id="save" type="button">Guardar cambios</button>
+    </footer>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="admin.js"></script>
+</body>
+</html>

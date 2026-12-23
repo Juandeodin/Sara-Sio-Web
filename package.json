@@ -1,0 +1,14 @@
+{
+  "name": "sara-sio-web",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Web de la soprano Sara Sío con panel de edición",
+  "main": "server/server.js",
+  "scripts": {
+    "start": "node server/server.js",
+    "dev": "node --watch server/server.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

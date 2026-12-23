@@ -1,0 +1,4 @@
+# Datos y multimedia locales del servidor (en producción viven en los volúmenes de Docker)
+storage/
+node_modules/
+.env

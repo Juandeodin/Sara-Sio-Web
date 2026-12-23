@@ -11,6 +11,9 @@ const UI = (() => {
     `<img class="${cls}" src="${esc(src)}" alt="${esc(alt)}" loading="lazy"
       onerror="this.parentNode.classList.add('is-ph');this.remove()">`;
 
+  /** Solo deja pasar enlaces http(s), mailto o rutas propias. */
+  const safeUrl = (u = '') => (/^(https?:|mailto:|\/media\/|assets\/)/i.test(String(u).trim()) ? String(u).trim() : '#');
+
   const parseDate = iso => {
     const [y, m, d] = iso.split('-').map(Number);
     return new Date(y, m - 1, d);
@@ -26,7 +29,7 @@ const UI = (() => {
     const year = d.getFullYear();
     const weekday = fmt(c.date, { weekday: 'long' });
     const tickets = c.tickets
-      ? `<a class="btn btn--small" href="${esc(c.tickets)}" target="_blank" rel="noopener">Tickets</a>`
+      ? `<a class="btn btn--small" href="${esc(safeUrl(c.tickets))}" target="_blank" rel="noopener">Tickets</a>`
       : '';
     return `
       <li class="event">
@@ -93,5 +96,5 @@ const UI = (() => {
     $$('.section').forEach(s => { s.classList.add('reveal'); io.observe(s); });
   }
 
-  return { esc, $, $$, img, fmt, eventItem, emptyState, errorState, initHeader, initReveal };
+  return { esc, $, $$, img, safeUrl, fmt, eventItem, emptyState, errorState, initHeader, initReveal };
 })();

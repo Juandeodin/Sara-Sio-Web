@@ -1,6 +1,7 @@
 {
   "tagline": "A luminous voice devoted to the lyric repertoire, from the Baroque to twentieth-century opera.",
   "bioTitle": "A soprano at home on the stage and in recital",
+  "hero": "assets/img/hero.jpg",
   "portrait": "assets/img/portrait.jpg",
   "bio": [
     "Sara Sío is a Spanish soprano whose warm timbre and radiant upper register have taken her to opera houses and concert halls across Europe.",
@@ -9,11 +10,31 @@
     "A committed recitalist, she performs regularly with piano in programmes devoted to Spanish song, German Lied and French mélodie."
   ],
   "repertoire": [
-    { "role": "Susanna", "work": "Le nozze di Figaro", "composer": "W. A. Mozart" },
-    { "role": "Gilda", "work": "Rigoletto", "composer": "G. Verdi" },
-    { "role": "Adina", "work": "L'elisir d'amore", "composer": "G. Donizetti" },
-    { "role": "Pamina", "work": "Die Zauberflöte", "composer": "W. A. Mozart" },
-    { "role": "Musetta", "work": "La bohème", "composer": "G. Puccini" }
+    {
+      "role": "Susanna",
+      "work": "Le nozze di Figaro",
+      "composer": "W. A. Mozart"
+    },
+    {
+      "role": "Gilda",
+      "work": "Rigoletto",
+      "composer": "G. Verdi"
+    },
+    {
+      "role": "Adina",
+      "work": "L'elisir d'amore",
+      "composer": "G. Donizetti"
+    },
+    {
+      "role": "Pamina",
+      "work": "Die Zauberflöte",
+      "composer": "W. A. Mozart"
+    },
+    {
+      "role": "Musetta",
+      "work": "La bohème",
+      "composer": "G. Puccini"
+    }
   ],
   "contact": {
     "email": "contact@sarasio.com",
@@ -24,16 +45,35 @@
       "email": "agency@example.com",
       "phone": "+34 600 000 000"
     },
-    "pressKit": "assets/sara-sio-press-kit.pdf"
+    "pressKit": ""
   },
   "socials": [
-    { "name": "Instagram", "url": "https://instagram.com/" },
-    { "name": "YouTube", "url": "https://youtube.com/" },
-    { "name": "Spotify", "url": "https://open.spotify.com/" },
-    { "name": "Facebook", "url": "https://facebook.com/" }
+    {
+      "name": "Instagram",
+      "url": "https://instagram.com/"
+    },
+    {
+      "name": "YouTube",
+      "url": "https://youtube.com/"
+    },
+    {
+      "name": "Spotify",
+      "url": "https://open.spotify.com/"
+    },
+    {
+      "name": "Facebook",
+      "url": "https://facebook.com/"
+    }
   ],
   "credits": [
-    { "type": "Photography", "name": "Sample Photographer A", "note": "Hero and portrait" },
-    { "type": "Web design", "name": "" }
+    {
+      "type": "Photography",
+      "name": "Sample Photographer A",
+      "note": "Hero and portrait"
+    },
+    {
+      "type": "Web design",
+      "name": ""
+    }
   ]
 }

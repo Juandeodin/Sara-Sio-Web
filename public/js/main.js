@@ -1,21 +1,22 @@
 /* Página de inicio */
 (() => {
-  const { $, $$, esc, img, eventItem, emptyState, errorState } = UI;
+  const { $, $$, esc, img, safeUrl, eventItem, emptyState, errorState } = UI;
 
   UI.initHeader();
   UI.initReveal();
 
   // Fondo del hero (con degradado de respaldo si no hay foto)
-  const heroMedia = $('.hero__media');
-  if (heroMedia) {
-    const src = heroMedia.dataset.bg;
+  function setHero(src) {
+    const heroMedia = $('.hero__media');
+    if (!heroMedia || !src) return;
     const probe = new Image();
-    probe.onload = () => (heroMedia.style.backgroundImage = `url("${src}")`);
+    probe.onload = () => (heroMedia.style.backgroundImage = `url("${encodeURI(src)}")`);
     probe.src = src;
   }
 
   /* ---------- Perfil / biografía / contacto ---------- */
   DataStore.get('profile').then(p => {
+    setHero(p.hero || 'assets/img/hero.jpg');
     $('[data-field="tagline"]').textContent = p.tagline || '';
     $('[data-field="bioTitle"]').textContent = p.bioTitle || '';
     $('[data-field="portrait"]').innerHTML = img(p.portrait, 'Portrait of Sara Sío');
@@ -66,12 +67,12 @@
       <div class="contact__block">
         <h3 class="subtitle">Press kit</h3>
         <p>Biography, high-resolution photos and repertoire.</p>
-        <p><a class="btn btn--small" href="${esc(c.pressKit)}" download>Download</a></p>
+        <p><a class="btn btn--small" href="${esc(safeUrl(c.pressKit))}" download>Download</a></p>
       </div>`);
     $('[data-list="contact"]').innerHTML = blocks.join('');
 
     $('[data-list="socials"]').innerHTML = (p.socials || [])
-      .map(s => `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.name)}</a>`).join('');
+      .map(s => `<a href="${esc(safeUrl(s.url))}" target="_blank" rel="noopener">${esc(s.name)}</a>`).join('');
   }).catch(err => errorState($('#biography .bio__text'), err));
 
   /* ---------- Agenda (próximos 4) ---------- */

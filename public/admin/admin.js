@@ -1,0 +1,644 @@
+/* Panel de edición de la web de Sara Sío.
+ * Carga los JSON de /data, los edita en memoria y los guarda con la API.
+ * Sin dependencias: formularios generados a partir de la definición TABS. */
+(() => {
+  'use strict';
+
+  /* ------------------------------------------------------------ */
+  /* Utilidades                                                    */
+  /* ------------------------------------------------------------ */
+  const $ = (s, r = document) => r.querySelector(s);
+  let uid = 0;
+  const nextId = () => `f${++uid}`;
+
+  /** Crea un elemento: h('div', {class: 'x', onclick: fn}, hijo1, 'texto'...) */
+  function h(tag, attrs = {}, ...children) {
+    const el = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs || {})) {
+      if (v == null || v === false) continue;
+      if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+      else if (k === 'class') el.className = v;
+      else if (k === 'value') el.value = v;
+      else if (k === 'style') el.style.cssText = v;
+      else el.setAttribute(k, v === true ? '' : v);
+    }
+    for (const c of children.flat()) if (c != null && c !== false) el.append(c.nodeType ? c : String(c));
+    return el;
+  }
+
+  const clone = (x) => JSON.parse(JSON.stringify(x));
+  const mediaUrl = (p) => (!p ? '' : p.startsWith('/') ? p : `/${p}`);
+  const todayIso = () => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  };
+  const fmtDate = (iso) => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(iso || '')) return 'Sin fecha';
+    const [y, m, d] = iso.split('-').map(Number);
+    return new Date(y, m - 1, d).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' });
+  };
+
+  let toastTimer;
+  function toast(msg, isError = false) {
+    const t = $('#toast');
+    t.textContent = msg;
+    t.className = `toast is-on${isError ? ' toast--error' : ''}`;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => (t.className = 'toast'), isError ? 6000 : 3000);
+  }
+
+  /* ------------------------------------------------------------ */
+  /* API                                                           */
+  /* ------------------------------------------------------------ */
+  const api = {
+    csrf: null,
+    async call(method, url, { json, body, headers = {} } = {}) {
+      const opts = { method, headers: { ...headers }, credentials: 'same-origin', cache: 'no-store' };
+      if (this.csrf && method !== 'GET') opts.headers['X-CSRF-Token'] = this.csrf;
+      if (json !== undefined) { opts.headers['Content-Type'] = 'application/json'; opts.body = JSON.stringify(json); }
+      else if (body) opts.body = body;
+      let res;
+      try { res = await fetch(url, opts); } catch { throw new Error('No hay conexión con el servidor.'); }
+      let data = {};
+      try { data = await res.json(); } catch { /* sin cuerpo JSON */ }
+      if (res.status === 401 && url !== '/api/login') sessionLost();
+      if (!res.ok) throw new Error(data.error || `Error ${res.status}`);
+      return data;
+    },
+  };
+
+  /* ------------------------------------------------------------ */
+  /* Imágenes: reducción en el navegador antes de subir            */
+  /* ------------------------------------------------------------ */
+  async function prepareImage(file, max = 2400) {
+    if (!file.type.startsWith('image/')) return { blob: file };
+    let bmp;
+    try { bmp = await createImageBitmap(file, { imageOrientation: 'from-image' }); }
+    catch { return { blob: file }; } // el servidor dirá si el formato no vale
+    const { width, height } = bmp;
+    const scale = Math.min(1, max / Math.max(width, height));
+    const nativeOk = /^image\/(jpeg|png|webp)$/.test(file.type);
+    if (scale === 1 && nativeOk && file.size < 3e6) { bmp.close(); return { blob: file, width, height }; }
+    const w = Math.round(width * scale), hgt = Math.round(height * scale);
+    const canvas = h('canvas', { width: w, height: hgt });
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, w, hgt);
+    ctx.drawImage(bmp, 0, 0, w, hgt);
+    bmp.close();
+    const blob = await new Promise((r) => canvas.toBlob(r, 'image/jpeg', 0.86));
+    return { blob: blob || file, width: w, height: hgt };
+  }
+
+  async function upload(file, { image = true } = {}) {
+    const prepared = image ? await prepareImage(file) : { blob: file };
+    const res = await api.call('POST', '/api/upload', {
+      body: prepared.blob,
+      headers: { 'Content-Type': prepared.blob.type || 'application/octet-stream', 'X-Filename': encodeURIComponent(file.name) },
+    });
+    return { ...res, width: prepared.width, height: prepared.height };
+  }
+
+  const ytId = (s) => {
+    s = String(s || '').trim();
+    const m = s.match(/(?:youtu\.be\/|[?&]v=|\/embed\/|\/shorts\/|\/live\/)([A-Za-z0-9_-]{6,20})/);
+    if (m) return m[1];
+    return /^[A-Za-z0-9_-]{6,20}$/.test(s) ? s : null;
+  };
+
+  /* ------------------------------------------------------------ */
+  /* Definición de secciones del panel                             */
+  /* ------------------------------------------------------------ */
+  const TABS = [
+    {
+      id: 'profile', label: 'Portada y biografía', file: 'profile',
+      intro: 'La foto y la frase de la portada, la biografía y el repertorio.',
+      fields: [
+        { key: 'hero', label: 'Foto de portada', type: 'image', wide: true, help: 'Horizontal, de al menos 2000 px de ancho. Ocupa toda la pantalla al entrar.' },
+        { key: 'tagline', label: 'Frase bajo el nombre', type: 'textarea', rows: 2 },
+        { key: 'portrait', label: 'Retrato de la biografía', type: 'image', help: 'Vertical (proporción 4:5).' },
+        { key: 'bioTitle', label: 'Título de la biografía', type: 'text' },
+        { key: 'bio', label: 'Biografía', type: 'paragraphs', help: 'Los dos primeros párrafos se ven siempre; el resto aparece al pulsar «Read more».' },
+        {
+          key: 'repertoire', label: 'Repertorio destacado', type: 'list', addLabel: 'Añadir papel',
+          newItem: () => ({ role: '', work: '', composer: '' }),
+          summary: (r) => [r.role || 'Nuevo papel', [r.work, r.composer].filter(Boolean).join(' · ')],
+          fields: [{ type: 'row', fields: [
+            { key: 'role', label: 'Papel', type: 'text', placeholder: 'Susanna' },
+            { key: 'work', label: 'Obra', type: 'text', placeholder: 'Le nozze di Figaro' },
+            { key: 'composer', label: 'Compositor', type: 'text', placeholder: 'W. A. Mozart' },
+          ] }],
+        },
+      ],
+    },
+    {
+      id: 'gallery', label: 'Galería', file: 'gallery', root: true,
+      intro: 'Sube varias fotos a la vez y ordénalas con las flechas. El crédito del fotógrafo aparece al ampliar la foto y en el pie de la web.',
+      list: {
+        addLabel: 'Añadir una foto', bulkUpload: true, addAt: 'start',
+        newItem: () => ({ src: '', caption: '', credit: '', orientation: 'portrait' }),
+        thumb: (g) => g.src,
+        summary: (g) => [g.caption || 'Sin pie de foto', g.credit ? `© ${g.credit}` : 'Sin crédito'],
+        fields: [
+          { key: 'src', label: 'Foto', type: 'image' },
+          { type: 'row', fields: [
+            { key: 'caption', label: 'Pie de foto', type: 'text', placeholder: 'On stage' },
+            { key: 'credit', label: 'Fotógrafo/a (crédito)', type: 'text' },
+          ] },
+          { key: 'orientation', label: 'Formato en la cuadrícula', type: 'select', options: [
+            { value: 'portrait', label: 'Vertical' }, { value: 'landscape', label: 'Horizontal (ocupa dos columnas)' },
+          ] },
+        ],
+      },
+    },
+    {
+      id: 'videos', label: 'Vídeos', file: 'videos', root: true,
+      intro: 'Pega el enlace de YouTube del vídeo: se reconoce automáticamente.',
+      list: {
+        addLabel: 'Añadir vídeo', addAt: 'start',
+        newItem: () => ({ youtubeId: '', title: '', subtitle: '', credit: '' }),
+        thumb: (v) => (v.youtubeId ? `https://i.ytimg.com/vi/${v.youtubeId}/mqdefault.jpg` : ''),
+        summary: (v) => [v.title || 'Nuevo vídeo', v.subtitle],
+        fields: [
+          { key: 'youtubeId', label: 'Enlace de YouTube', type: 'youtube' },
+          { key: 'title', label: 'Título', type: 'text', placeholder: '“Caro nome” · Rigoletto' },
+          { type: 'row', fields: [
+            { key: 'subtitle', label: 'Subtítulo', type: 'text', placeholder: 'G. Verdi · Live' },
+            { key: 'credit', label: 'Crédito (grabación / productora)', type: 'text' },
+          ] },
+        ],
+      },
+    },
+    {
+      id: 'concerts', label: 'Agenda', file: 'concerts', root: true,
+      intro: 'Las actuaciones se ordenan solas por fecha al guardar y pasan a «Past» cuando la fecha ya ha pasado.',
+      list: {
+        addLabel: 'Añadir actuación', addAt: 'start',
+        newItem: () => ({ date: todayIso(), time: '19:30', title: '', composer: '', role: '', venue: '', city: '', details: '', tickets: '' }),
+        summary: (c) => [`${fmtDate(c.date)} · ${c.title || 'Sin título'}`, [c.venue, c.city].filter(Boolean).join(', ')],
+        badge: (c) => (c.date >= todayIso() ? ['Próxima', 'badge badge--next'] : ['Pasada', 'badge']),
+        fields: [
+          { type: 'row', fields: [
+            { key: 'date', label: 'Fecha', type: 'date', required: true },
+            { key: 'time', label: 'Hora', type: 'time' },
+          ] },
+          { key: 'title', label: 'Título (obra o programa)', type: 'text', required: true, placeholder: 'Le nozze di Figaro' },
+          { type: 'row', fields: [
+            { key: 'composer', label: 'Compositor(es)', type: 'text', placeholder: 'Wolfgang Amadeus Mozart' },
+            { key: 'role', label: 'Papel', type: 'text', placeholder: 'Susanna' },
+          ] },
+          { type: 'row', fields: [
+            { key: 'venue', label: 'Teatro / sala', type: 'text' },
+            { key: 'city', label: 'Ciudad', type: 'text' },
+          ] },
+          { key: 'details', label: 'Detalles', type: 'textarea', rows: 2, placeholder: 'Conductor, director, orchestra…' },
+          { key: 'tickets', label: 'Enlace de entradas', type: 'url', placeholder: 'https://…' },
+        ],
+      },
+    },
+    {
+      id: 'contact', label: 'Contacto', file: 'profile',
+      intro: 'Datos de contacto, agencia, dossier de prensa y redes sociales.',
+      fields: [
+        { key: 'contact', type: 'group', label: 'Contacto directo', fields: [
+          { type: 'row', fields: [
+            { key: 'email', label: 'Email', type: 'email' },
+            { key: 'location', label: 'Ciudad / país', type: 'text', placeholder: 'Madrid, Spain' },
+          ] },
+        ] },
+        { key: 'contact', type: 'group', label: 'Agencia (management)', subkey: 'management', fields: [
+          { type: 'row', fields: [
+            { key: 'name', label: 'Agencia', type: 'text' },
+            { key: 'agent', label: 'Agente', type: 'text' },
+          ] },
+          { type: 'row', fields: [
+            { key: 'email', label: 'Email', type: 'email' },
+            { key: 'phone', label: 'Teléfono', type: 'text' },
+          ] },
+        ] },
+        { key: 'contact', type: 'group', label: 'Dossier de prensa', fields: [
+          { key: 'pressKit', label: 'Archivo PDF', type: 'file', accept: 'application/pdf', help: 'Si no hay archivo, el bloque no aparece en la web.' },
+        ] },
+        {
+          key: 'socials', label: 'Redes sociales', type: 'list', addLabel: 'Añadir red',
+          newItem: () => ({ name: '', url: '' }),
+          summary: (s) => [s.name || 'Nueva red', s.url],
+          fields: [{ type: 'row', fields: [
+            { key: 'name', label: 'Nombre', type: 'text', placeholder: 'Instagram', suggestions: ['Instagram', 'YouTube', 'Spotify', 'Facebook', 'TikTok', 'X', 'Apple Music'] },
+            { key: 'url', label: 'Enlace', type: 'url', placeholder: 'https://instagram.com/…' },
+          ] }],
+        },
+      ],
+    },
+    {
+      id: 'credits', label: 'Créditos', file: 'profile',
+      intro: 'Los créditos de cada foto y vídeo se recogen solos. Aquí puedes añadir otros: foto de portada, retrato, diseño web… Se muestran en el pie de la web.',
+      fields: [{
+        key: 'credits', label: 'Créditos adicionales', type: 'list', addLabel: 'Añadir crédito',
+        newItem: () => ({ type: 'Photography', name: '', note: '' }),
+        summary: (c) => [c.name || 'Sin nombre', c.type],
+        fields: [{ type: 'row', fields: [
+          { key: 'type', label: 'Tipo (en inglés)', type: 'text', suggestions: ['Photography', 'Video', 'Web design', 'Make-up', 'Styling'] },
+          { key: 'name', label: 'Nombre', type: 'text' },
+          { key: 'note', label: 'Nota interna (no se publica)', type: 'text', placeholder: 'Portada y retrato' },
+        ] }],
+      }],
+    },
+    { id: 'account', label: 'Mi cuenta', intro: 'Cambia tu contraseña de acceso al panel.', custom: renderAccount },
+  ];
+
+  /* ------------------------------------------------------------ */
+  /* Estado                                                        */
+  /* ------------------------------------------------------------ */
+  const FILES = ['profile', 'concerts', 'videos', 'gallery'];
+  const state = { data: {}, saved: {}, dirty: new Set(), tab: 'profile', loaded: false };
+
+  async function loadAll() {
+    await Promise.all(FILES.map(async (f) => {
+      const res = await fetch(`/data/${f}.json`, { cache: 'no-store' });
+      if (!res.ok) throw new Error(`No se pudo cargar ${f}`);
+      state.data[f] = await res.json();
+      state.saved[f] = clone(state.data[f]);
+    }));
+    state.loaded = true;
+  }
+
+  function markDirty(file) {
+    state.dirty.add(file);
+    updateDirtyUi();
+  }
+  function updateDirtyUi() {
+    $('#savebar').hidden = state.dirty.size === 0;
+    document.querySelectorAll('.tab').forEach((b) => {
+      const t = TABS.find((x) => x.id === b.dataset.tab);
+      b.querySelector('.tab__dot').hidden = !(t.file && state.dirty.has(t.file));
+    });
+  }
+
+  /* ------------------------------------------------------------ */
+  /* Campos                                                        */
+  /* ------------------------------------------------------------ */
+  function wrap(f, id, control) {
+    return h('div', { class: 'field' },
+      f.label && h('label', { for: id }, f.label, f.required ? ' *' : ''),
+      control,
+      f.help && h('p', { class: 'field__help' }, f.help));
+  }
+
+  function renderField(f, obj, notify) {
+    if (f.type === 'row') return h('div', { class: 'row' }, f.fields.map((x) => renderField(x, obj, notify)));
+
+    if (f.type === 'group') {
+      let target = (obj[f.key] = obj[f.key] || {});
+      if (f.subkey) target = (target[f.subkey] = target[f.subkey] || {});
+      return h('fieldset', { class: 'group' }, h('legend', {}, f.label), f.fields.map((x) => renderField(x, target, notify)));
+    }
+
+    const id = nextId();
+    const set = (v) => { obj[f.key] = v; notify(); };
+
+    switch (f.type) {
+      case 'text': case 'email': case 'url': case 'date': case 'time': {
+        const listId = f.suggestions ? nextId() : null;
+        const input = h('input', {
+          id, type: f.type, value: obj[f.key] ?? '', placeholder: f.placeholder, required: f.required, list: listId,
+          oninput: (e) => set(e.target.value),
+        });
+        return wrap(f, id, [input, listId && h('datalist', { id: listId }, f.suggestions.map((s) => h('option', { value: s })))]);
+      }
+      case 'textarea':
+        return wrap(f, id, h('textarea', { id, rows: f.rows || 4, placeholder: f.placeholder, value: obj[f.key] ?? '', oninput: (e) => set(e.target.value) }));
+      case 'select':
+        return wrap(f, id, h('select', { id, onchange: (e) => set(e.target.value) },
+          f.options.map((o) => h('option', { value: o.value, selected: obj[f.key] === o.value }, o.label))));
+      case 'image': case 'file':
+        return mediaField(f, obj, notify, id);
+      case 'youtube':
+        return youtubeField(f, obj, notify, id);
+      case 'paragraphs':
+        return paragraphsField(f, obj, notify);
+      case 'list':
+        obj[f.key] = obj[f.key] || [];
+        return h('div', { class: 'field' }, h('span', { class: 'field__label' }, f.label), listField(f, obj[f.key], notify));
+      default:
+        return h('p', {}, `Campo desconocido: ${f.type}`);
+    }
+  }
+
+  function mediaField(f, obj, notify, id) {
+    const isImage = f.type === 'image';
+    const preview = h('div', { class: `media__preview${f.wide ? ' media__preview--wide' : ''}` });
+    const pathEl = h('p', { class: 'media__path' });
+    const removeBtn = h('button', { type: 'button', class: 'btn btn--small btn--danger', onclick: () => { obj[f.key] = ''; notify(); paint(); } }, 'Quitar');
+    const input = h('input', { id, type: 'file', hidden: true, accept: f.accept || 'image/*', onchange: onFile });
+    const box = h('div', { class: 'media' }, preview, h('div', { class: 'media__actions' },
+      h('button', { type: 'button', class: 'btn btn--small', onclick: () => input.click() }, isImage ? 'Subir foto' : 'Subir archivo'),
+      removeBtn, pathEl, input));
+
+    function paint() {
+      const v = obj[f.key];
+      preview.replaceChildren();
+      if (!v) preview.append(isImage ? 'Sin foto' : 'Sin archivo');
+      else if (isImage) preview.append(h('img', { src: mediaUrl(v), alt: '', onerror: (e) => e.target.replaceWith('Archivo no encontrado') }));
+      else preview.append(h('a', { href: mediaUrl(v), target: '_blank', rel: 'noopener' }, 'Ver PDF'));
+      pathEl.textContent = v || '';
+      removeBtn.hidden = !v;
+    }
+    async function onFile() {
+      const file = input.files[0];
+      input.value = '';
+      if (!file) return;
+      box.classList.add('is-busy');
+      try {
+        const res = await upload(file, { image: isImage });
+        if (isImage && res.kind !== 'image') throw new Error('Ese archivo no es una imagen.');
+        obj[f.key] = res.path;
+        notify();
+        paint();
+        toast('Archivo subido. Recuerda guardar los cambios.');
+      } catch (e) { toast(e.message, true); }
+      finally { box.classList.remove('is-busy'); }
+    }
+    paint();
+    return wrap(f, id, box);
+  }
+
+  function youtubeField(f, obj, notify, id) {
+    const thumb = h('div', { class: 'media__preview media__preview--wide' });
+    const err = h('p', { class: 'form-error' });
+    const input = h('input', {
+      id, type: 'text', value: obj[f.key] ? `https://youtu.be/${obj[f.key]}` : '', placeholder: 'https://www.youtube.com/watch?v=…',
+      oninput: (e) => {
+        const v = e.target.value.trim();
+        const yid = v ? ytId(v) : '';
+        err.textContent = yid === null ? 'No reconozco ese enlace de YouTube.' : '';
+        if (yid !== null) { obj[f.key] = yid; notify(); paint(); }
+      },
+    });
+    function paint() {
+      thumb.replaceChildren(obj[f.key] ? h('img', { src: `https://i.ytimg.com/vi/${obj[f.key]}/mqdefault.jpg`, alt: '' }) : 'Sin vídeo');
+    }
+    paint();
+    return wrap(f, id, [input, err, thumb]);
+  }
+
+  function paragraphsField(f, obj, notify) {
+    obj[f.key] = obj[f.key] || [];
+    const arr = obj[f.key];
+    const box = h('div', { class: 'list' });
+    function paint() {
+      box.replaceChildren(...arr.map((text, i) => h('div', { class: 'para' },
+        h('textarea', { rows: 4, value: text, 'aria-label': `Párrafo ${i + 1}`, oninput: (e) => { arr[i] = e.target.value; notify(); } }),
+        h('div', { class: 'para__tools' },
+          h('button', { type: 'button', class: 'icon-btn', title: 'Subir', disabled: i === 0, onclick: () => move(i, -1) }, '↑'),
+          h('button', { type: 'button', class: 'icon-btn', title: 'Bajar', disabled: i === arr.length - 1, onclick: () => move(i, 1) }, '↓'),
+          h('button', { type: 'button', class: 'icon-btn icon-btn--danger', title: 'Borrar', onclick: () => {
+            if (arr[i].trim() && !confirm('¿Borrar este párrafo?')) return;
+            arr.splice(i, 1); notify(); paint();
+          } }, '×')))));
+    }
+    function move(i, d) { [arr[i], arr[i + d]] = [arr[i + d], arr[i]]; notify(); paint(); }
+    paint();
+    return h('div', { class: 'field' }, h('span', { class: 'field__label' }, f.label),
+      f.help && h('p', { class: 'field__help' }, f.help), box,
+      h('div', {}, h('button', { type: 'button', class: 'btn btn--small', onclick: () => { arr.push(''); notify(); paint(); box.lastElementChild?.querySelector('textarea')?.focus(); } }, '+ Añadir párrafo')));
+  }
+
+  /** Lista de elementos editables (conciertos, fotos, vídeos, redes...). */
+  function listField(def, arr, notify) {
+    const open = new WeakSet();
+    const listEl = h('div', { class: 'list' });
+    const count = h('span', { class: 'list__count' });
+
+    const add = () => {
+      const item = def.newItem();
+      def.addAt === 'start' ? arr.unshift(item) : arr.push(item);
+      open.add(item);
+      notify(); paint();
+    };
+
+    const bulkInput = def.bulkUpload && h('input', { type: 'file', accept: 'image/*', multiple: true, hidden: true, onchange: bulkUpload });
+    const toolbar = h('div', { class: 'list__toolbar' },
+      def.bulkUpload && h('button', { type: 'button', class: 'btn btn--primary btn--small', onclick: () => bulkInput.click() }, '⇪ Subir fotos'),
+      h('button', { type: 'button', class: 'btn btn--small', onclick: add }, `+ ${def.addLabel || 'Añadir'}`),
+      count, bulkInput);
+
+    async function bulkUpload() {
+      const files = [...bulkInput.files];
+      bulkInput.value = '';
+      if (!files.length) return;
+      toolbar.classList.add('is-busy');
+      let ok = 0;
+      for (const [i, file] of files.entries()) {
+        toast(`Subiendo ${i + 1} de ${files.length}…`);
+        try {
+          const res = await upload(file);
+          if (res.kind !== 'image') throw new Error(`${file.name} no es una imagen.`);
+          const item = { ...def.newItem(), src: res.path, orientation: res.width > res.height ? 'landscape' : 'portrait' };
+          arr.unshift(item);
+          ok++;
+        } catch (e) { toast(`${file.name}: ${e.message}`, true); await new Promise((r) => setTimeout(r, 1500)); }
+      }
+      toolbar.classList.remove('is-busy');
+      if (ok) { notify(); paint(); toast(`${ok} foto(s) añadida(s). Añade pie y crédito y guarda los cambios.`); }
+    }
+
+    function paint() {
+      count.textContent = `${arr.length} elemento${arr.length === 1 ? '' : 's'}`;
+      if (!arr.length) { listEl.replaceChildren(h('div', { class: 'empty' }, 'Todavía no hay nada aquí.')); return; }
+      listEl.replaceChildren(...arr.map((item, i) => {
+        const title = h('strong');
+        const sub = h('small');
+        const thumb = def.thumb ? h('span', { class: 'item__thumb' }) : null;
+        const badge = def.badge ? h('span') : null;
+        const refresh = () => {
+          const [t, s] = def.summary(item);
+          title.textContent = t;
+          sub.textContent = s || '';
+          if (thumb) { const src = def.thumb(item); thumb.style.backgroundImage = src ? `url("${mediaUrl(src).replace(/"/g, '%22')}")` : ''; }
+          if (badge) { const [text, cls] = def.badge(item); badge.textContent = text; badge.className = cls; }
+        };
+        const itemNotify = () => { notify(); refresh(); };
+        const tool = (label, title, fn, disabled, danger) => h('button', {
+          type: 'button', class: `icon-btn${danger ? ' icon-btn--danger' : ''}`, title, 'aria-label': title, disabled,
+          onclick: (e) => { e.preventDefault(); e.stopPropagation(); fn(); },
+        }, label);
+        const details = h('details', { class: 'item', open: open.has(item),
+          ontoggle: () => (details.open ? open.add(item) : open.delete(item)) },
+          h('summary', {}, thumb, h('span', { class: 'item__title' }, title, sub), badge,
+            h('span', { class: 'item__tools' },
+              tool('↑', 'Mover arriba', () => move(i, -1), i === 0),
+              tool('↓', 'Mover abajo', () => move(i, 1), i === arr.length - 1),
+              tool('×', 'Borrar', () => remove(i), false, true))),
+          h('div', { class: 'item__body' }, def.fields.map((f) => renderField(f, item, itemNotify))));
+        refresh();
+        return details;
+      }));
+    }
+    function move(i, d) { [arr[i], arr[i + d]] = [arr[i + d], arr[i]]; notify(); paint(); }
+    function remove(i) {
+      const [t] = def.summary(arr[i]);
+      if (!confirm(`¿Borrar «${t}»?`)) return;
+      arr.splice(i, 1); notify(); paint();
+    }
+
+    paint();
+    return h('div', {}, toolbar, listEl);
+  }
+
+  /* ------------------------------------------------------------ */
+  /* Pestañas                                                      */
+  /* ------------------------------------------------------------ */
+  function renderTabs() {
+    $('#tabs').replaceChildren(...TABS.map((t) => h('button', {
+      type: 'button', class: 'tab', 'data-tab': t.id, 'aria-current': t.id === state.tab ? 'page' : null,
+      onclick: () => { state.tab = t.id; history.replaceState(null, '', `#${t.id}`); renderTabs(); renderTab(); },
+    }, t.label, h('span', { class: 'tab__dot', hidden: true }))));
+    updateDirtyUi();
+  }
+
+  function renderTab() {
+    const tab = TABS.find((t) => t.id === state.tab) || TABS[0];
+    $('#tab-title').textContent = tab.label;
+    $('#tab-intro').textContent = tab.intro || '';
+    const body = $('#tab-body');
+    if (tab.custom) { body.replaceChildren(tab.custom()); return; }
+    const notify = () => markDirty(tab.file);
+    const data = state.data[tab.file];
+    body.replaceChildren(tab.root
+      ? listField(tab.list, data, notify)
+      : h('div', {}, tab.fields.map((f) => renderField(f, data, notify))));
+    window.scrollTo(0, 0);
+  }
+
+  function renderAccount() {
+    const err = h('p', { class: 'form-error', role: 'alert' });
+    const form = h('form', { class: 'card', onsubmit: async (e) => {
+      e.preventDefault();
+      const fd = new FormData(form);
+      err.textContent = '';
+      if (fd.get('next') !== fd.get('repeat')) { err.textContent = 'Las contraseñas nuevas no coinciden.'; return; }
+      try {
+        await api.call('POST', '/api/password', { json: { current: fd.get('current'), next: fd.get('next') } });
+        form.reset();
+        toast('Contraseña cambiada.');
+      } catch (ex) { err.textContent = ex.message; }
+    } },
+    h('h2', {}, 'Cambiar contraseña'),
+    ...[['current', 'Contraseña actual', 'current-password'], ['next', 'Nueva contraseña (mín. 8 caracteres)', 'new-password'], ['repeat', 'Repite la nueva contraseña', 'new-password']]
+      .map(([name, label, ac]) => { const id = nextId(); return h('div', { class: 'field' }, h('label', { for: id }, label), h('input', { id, name, type: 'password', autocomplete: ac, required: true, minlength: name === 'current' ? null : 8 })); }),
+    err,
+    h('button', { class: 'btn btn--primary', type: 'submit' }, 'Guardar contraseña'));
+    return form;
+  }
+
+  /* ------------------------------------------------------------ */
+  /* Guardar / descartar                                           */
+  /* ------------------------------------------------------------ */
+  const FILE_NAMES = { profile: 'Perfil', concerts: 'Agenda', videos: 'Vídeos', gallery: 'Galería' };
+  const FIELD_NAMES = { date: 'fecha', time: 'hora', tickets: 'enlace de entradas', url: 'enlace', email: 'email', src: 'foto', youtubeId: 'vídeo', hero: 'foto de portada', portrait: 'retrato', pressKit: 'dossier' };
+
+  /** Convierte "concerts[2].date: fecha no válida" en algo legible. */
+  function friendlyError(msg) {
+    const m = msg.match(/^([a-z]+)(?:\[(\d+)\])?(?:\.[\w.[\]]*?\.?(\w+))?: (.*)$/);
+    if (!m) return msg;
+    const [, file, idx, field, text] = m;
+    return [FILE_NAMES[file] || file, idx != null ? `elemento ${Number(idx) + 1}` : null, field && (FIELD_NAMES[field] || field)]
+      .filter(Boolean).join(' › ') + `: ${text}`;
+  }
+
+  async function save() {
+    const btn = $('#save');
+    btn.disabled = true;
+    btn.textContent = 'Guardando…';
+    try {
+      for (const file of [...state.dirty]) {
+        const res = await api.call('PUT', `/api/content/${file}`, { json: state.data[file] });
+        state.data[file] = res.data;
+        state.saved[file] = clone(res.data);
+        state.dirty.delete(file);
+      }
+      toast('Guardado. Los cambios ya están publicados en la web.');
+      renderTab();
+    } catch (e) {
+      toast(friendlyError(e.message), true);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Guardar cambios';
+      updateDirtyUi();
+    }
+  }
+
+  function discard() {
+    if (!confirm('¿Descartar todos los cambios sin guardar?')) return;
+    for (const f of state.dirty) state.data[f] = clone(state.saved[f]);
+    state.dirty.clear();
+    updateDirtyUi();
+    renderTab();
+  }
+
+  /* ------------------------------------------------------------ */
+  /* Sesión                                                        */
+  /* ------------------------------------------------------------ */
+  function showLogin(note) {
+    $('#app').hidden = true;
+    $('#login').hidden = false;
+    const n = $('#login-note');
+    n.hidden = !note;
+    n.textContent = note || '';
+    $('#login-form [name=username]').focus();
+  }
+  async function showApp() {
+    $('#login').hidden = true;
+    if (!state.loaded) await loadAll();
+    $('#app').hidden = false;
+    const fromHash = location.hash.slice(1);
+    if (TABS.some((t) => t.id === fromHash)) state.tab = fromHash;
+    renderTabs();
+    renderTab();
+  }
+  function sessionLost() {
+    api.csrf = null;
+    showLogin(state.dirty.size
+      ? 'Tu sesión ha caducado. Vuelve a entrar: tus cambios sin guardar se conservan.'
+      : 'Tu sesión ha caducado. Vuelve a entrar.');
+  }
+
+  $('#login-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    const err = $('#login-error');
+    const btn = e.target.querySelector('button[type=submit]');
+    err.textContent = '';
+    btn.disabled = true;
+    try {
+      const res = await api.call('POST', '/api/login', { json: { username: fd.get('username'), password: fd.get('password') } });
+      api.csrf = res.csrf;
+      e.target.reset();
+      await showApp();
+    } catch (ex) { err.textContent = ex.message; }
+    finally { btn.disabled = false; }
+  });
+
+  $('#logout').addEventListener('click', async () => {
+    if (state.dirty.size && !confirm('Tienes cambios sin guardar. ¿Salir igualmente?')) return;
+    try { await api.call('POST', '/api/logout'); } catch { /* da igual */ }
+    location.reload();
+  });
+  $('#save').addEventListener('click', save);
+  $('#discard').addEventListener('click', discard);
+  window.addEventListener('beforeunload', (e) => { if (state.dirty.size) { e.preventDefault(); e.returnValue = ''; } });
+  document.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's' && state.dirty.size && api.csrf) { e.preventDefault(); save(); }
+  });
+
+  (async function start() {
+    try {
+      const s = await api.call('GET', '/api/session');
+      if (s.authenticated) { api.csrf = s.csrf; await showApp(); }
+      else showLogin(s.configured ? '' : 'El panel aún no tiene usuario. Define ADMIN_PASSWORD en la configuración del contenedor (ver README).');
+    } catch (e) {
+      showLogin(e.message);
+    }
+  })();
+})();

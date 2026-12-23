@@ -1,0 +1,40 @@
+# Web de Sara Sío para CasaOS.
+# Importar en CasaOS: App Store › "+" › Instalar app personalizada › Importar (pegar este archivo),
+# o por SSH: docker compose up -d --build  (desde la carpeta del proyecto).
+name: sara-sio-web
+
+services:
+  web:
+    build: .
+    image: sara-sio-web:latest
+    container_name: sara-sio-web
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      ADMIN_USER: sara
+      # Contraseña inicial del panel (mín. 8 caracteres). Solo se usa en el primer arranque;
+      # después Sara puede cambiarla desde el panel. Para forzarla de nuevo: RESET_ADMIN_PASSWORD: "true".
+      ADMIN_PASSWORD: "cambia-esta-contraseña"
+      RESET_ADMIN_PASSWORD: "false"
+      PUID: "1000"
+      PGID: "1000"
+      TZ: Europe/Madrid
+      MAX_UPLOAD_MB: "25"
+    volumes:
+      # Contenido editable (textos, agenda...) y copias de seguridad automáticas
+      - /DATA/AppData/sara-sio-web/data:/app/storage/data
+      # Fotos y archivos que sube Sara desde el panel
+      - /DATA/AppData/sara-sio-web/media:/app/storage/media
+
+x-casaos:
+  architectures: [amd64, arm64]
+  main: web
+  author: Sara Sío
+  category: Web
+  title:
+    en_us: Sara Sío Web
+  description:
+    en_us: Web de la soprano Sara Sío con panel de edición en /admin
+  port_map: "8080"
+  index: /
