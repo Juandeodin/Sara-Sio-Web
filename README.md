@@ -95,7 +95,7 @@ El panel está en español; lo que Sara escribe se publica tal cual en la web, e
 | Vídeos | Se pega el enlace de YouTube; título, subtítulo y crédito |
 | Agenda | Actuaciones; se ordenan solas por fecha y pasan a «Past» cuando la fecha ya ha pasado |
 | Contacto | Email, agencia, dossier de prensa (PDF) y redes sociales |
-| Créditos | Créditos extra (portada, diseño web…); los de fotos y vídeos salen solos |
+| Créditos | Los créditos del pie de la web (fotografía, vídeo, diseño web…), añadidos a mano |
 | Mi cuenta | Cambiar la contraseña |
 
 Detalles:
@@ -135,9 +135,9 @@ Abre `http://localhost:8080`. Los datos y subidas locales van a `storage/` (igno
 ## Créditos en la web
 
 El pie de página muestra una línea de créditos («Photography: … · Video: …») generada
-a partir de los campos `credit` de las fotos y los vídeos, más la lista `credits` del
-perfil. Las entradas con nombre vacío se ignoran. Al ampliar una foto de la galería se
-ve también su crédito individual.
+solo a partir de la lista `credits` del perfil, que se edita en la sección Créditos del
+panel. Las entradas con nombre vacío se ignoran. El crédito de cada foto no se añade al
+pie; solo se ve al ampliar esa foto en la galería.
 
 ## Pendiente / ideas
 

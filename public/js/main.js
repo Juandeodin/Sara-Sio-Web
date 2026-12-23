@@ -139,13 +139,10 @@
   });
 
   /* ---------- Créditos (pie de página) ----------
-     Se generan solos: fotógrafos de la galería, autores de los vídeos y
-     los créditos extra de profile.json (foto de portada, retrato...). */
-  Promise.all([DataStore.get('profile'), DataStore.get('gallery'), DataStore.get('videos')])
-    .then(([p, gallery, videos]) => {
-      const groups = { 'Photography': new Set(), 'Video': new Set() };
-      gallery.forEach(g => g.credit && groups['Photography'].add(g.credit));
-      videos.forEach(v => v.credit && groups['Video'].add(v.credit));
+     Solo los que se añaden a mano en el panel (lista credits de profile.json). */
+  DataStore.get('profile')
+    .then(p => {
+      const groups = {};
       (p.credits || []).forEach(c => {
         if (!c.name) return;
         (groups[c.type] ||= new Set()).add(c.name);

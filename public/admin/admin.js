@@ -139,7 +139,7 @@
     },
     {
       id: 'gallery', label: 'Galería', file: 'gallery', root: true,
-      intro: 'Sube varias fotos a la vez y ordénalas con las flechas. El crédito del fotógrafo aparece al ampliar la foto y en el pie de la web.',
+      intro: 'Sube varias fotos a la vez y ordénalas con las flechas. El crédito del fotógrafo aparece al ampliar la foto.',
       list: {
         addLabel: 'Añadir una foto', bulkUpload: true, addAt: 'start',
         newItem: () => ({ src: '', frame: { x: 50, y: 50, zoom: 1 }, caption: '', credit: '', orientation: 'portrait' }),
@@ -242,9 +242,9 @@
     },
     {
       id: 'credits', label: 'Créditos', file: 'profile',
-      intro: 'Los créditos de cada foto y vídeo se recogen solos. Aquí puedes añadir otros: foto de portada, retrato, diseño web… Se muestran en el pie de la web.',
+      intro: 'Estos son los créditos que se muestran en el pie de la web (fotografía, vídeo, diseño web…). Solo aparecen los que añadas aquí.',
       fields: [{
-        key: 'credits', label: 'Créditos adicionales', type: 'list', addLabel: 'Añadir crédito',
+        key: 'credits', label: 'Créditos', type: 'list', addLabel: 'Añadir crédito',
         newItem: () => ({ type: 'Photography', name: '', note: '' }),
         summary: (c) => [c.name || 'Sin nombre', c.type],
         fields: [{ type: 'row', fields: [
