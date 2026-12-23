@@ -102,9 +102,10 @@ Detalles:
 - Las fotos se reducen en el navegador antes de subirlas (máx. 2400 px, JPG), así que
   se pueden subir directamente las del fotógrafo o las del móvil.
 - **Encuadre**: bajo la foto de portada, el retrato y cada foto de la galería aparecen
-  vistas previas con la forma con la que se verá la foto en la web (ordenador, móvil…).
-  Se arrastra la foto dentro de ellas para elegir qué parte se ve y se ajusta el zoom
-  (hasta 300 %). Se guarda como `{ x, y, zoom }` en `heroFrame`, `portraitFrame` y en el
+  miniaturas con la forma con la que se verá la foto en la web (ordenador, móvil…).
+  «Ajustar encuadre» (o pulsar una miniatura) abre una ventana con las vistas en grande:
+  se arrastra la foto para elegir qué parte se ve y se ajusta el zoom (hasta 300 %) con
+  la barra o la rueda del ratón. «Aplicar» lo confirma; «Cancelar» o Esc lo descartan. Se guarda como `{ x, y, zoom }` en `heroFrame`, `portraitFrame` y en el
   campo `frame` de cada foto; al subir una foto nueva el encuadre vuelve al centro.
 - Los cambios no se publican hasta pulsar **Guardar cambios** (o Ctrl+S). Si se cierra
   la pestaña con cambios pendientes, el navegador avisa.

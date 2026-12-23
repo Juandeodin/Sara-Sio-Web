@@ -113,23 +113,48 @@ h1, h2, h3 { margin: 0; font-weight: 400; }
 /* Encuadre de fotos */
 .framer { margin-top: .9rem; padding: .9rem; border: 1px dashed var(--line); border-radius: var(--radius); background: #fff; display: grid; gap: .8rem; }
 .framer .field__help { margin: 0; }
-.framer__views { display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-end; }
-.framer__view { margin: 0; display: grid; gap: .3rem; max-width: 100%; }
+.framer__views { display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-end; justify-content: center; }
+.framer .framer__views { justify-content: flex-start; }
+.framer__view { margin: 0; display: grid; gap: .3rem; max-width: 100%; justify-items: center; }
 .framer__view figcaption { font-size: .75rem; color: var(--muted); }
 .framer__frame {
   position: relative; overflow: hidden; border-radius: 6px; background: var(--tint); max-width: 100%;
-  cursor: grab; touch-action: none; user-select: none; box-shadow: 0 0 0 1px var(--line);
+  border: 0; padding: 0; box-shadow: 0 0 0 1px var(--line); display: block;
 }
-.framer__frame.is-dragging { cursor: grabbing; }
+button.framer__frame { cursor: zoom-in; }
+button.framer__frame:hover { box-shadow: 0 0 0 2px var(--gold); }
 .framer__frame img {
   display: block; width: 100%; height: 100%; object-fit: cover; pointer-events: none;
   object-position: var(--fx, 50%) var(--fy, 50%);
   transform-origin: var(--fx, 50%) var(--fy, 50%); transform: scale(var(--zoom, 1));
 }
 .framer__tools { display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; }
-.framer__zoom { display: flex; gap: .6rem; align-items: center; font-size: .85rem; color: var(--muted); }
-.framer__zoom input { width: 180px; accent-color: var(--gold); }
+.framer__info { font-size: .8rem; color: var(--muted); }
+.framer__zoom { display: flex; gap: .5rem; align-items: center; font-size: .85rem; color: var(--muted); }
+.framer__zoom input { width: 200px; accent-color: var(--gold); }
 .framer__value { min-width: 3.2em; font-variant-numeric: tabular-nums; }
+
+/* Ventana de encuadre */
+.framer-modal {
+  width: min(1200px, calc(100vw - 48px)); max-height: calc(100vh - 32px); padding: 1.4rem 1.5rem;
+  border: 0; border-radius: 12px; background: var(--paper); color: var(--ink);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, .35);
+}
+.framer-modal[open] { display: grid; gap: 1rem; }
+.framer-modal::backdrop { background: rgba(22, 19, 15, .7); }
+.framer-modal__head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.framer-modal__head h2 { font-family: var(--serif); font-size: 1.5rem; }
+.framer-modal .field__help { margin: 0; }
+.framer-modal__stage { overflow: auto; padding: 4px; }
+.framer-modal .framer__frame { cursor: grab; touch-action: none; user-select: none; box-shadow: 0 0 0 1px var(--line), 0 6px 20px rgba(22, 19, 15, .12); }
+.framer-modal .framer__frame.is-dragging { cursor: grabbing; }
+.framer-modal .framer__view figcaption { font-size: .85rem; }
+.framer-modal__foot { display: flex; gap: .8rem 1.2rem; align-items: center; flex-wrap: wrap; border-top: 1px solid var(--line); padding-top: 1rem; }
+.framer-modal__spacer { flex: 1; }
+@media (max-width: 640px) {
+  .framer-modal { width: 100vw; max-width: 100vw; max-height: 100vh; height: 100vh; border-radius: 0; padding: 1rem; }
+  .framer__zoom input { width: 130px; }
+}
 
 /* Listas */
 .list { display: grid; gap: .7rem; margin-bottom: 1rem; }

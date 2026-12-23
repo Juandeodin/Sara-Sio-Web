@@ -395,41 +395,58 @@
   }
 
   /**
-   * Encuadre de una foto: se arrastra la imagen dentro de marcos con la
-   * proporción con la que se verá en la web (ordenador, móvil...) y se ajusta
-   * el zoom. Guarda { x, y, zoom } en obj[f.frame.key]; la web lo aplica con
-   * object-position / background-position y transform: scale.
+   * Encuadre de una foto. Bajo la foto se ven miniaturas con la proporción con
+   * la que saldrá en la web (ordenador, móvil...); «Ajustar encuadre» abre una
+   * ventana con las mismas vistas en grande, donde se arrastra la foto y se
+   * ajusta el zoom. Guarda { x, y, zoom } en obj[f.frame.key]; la web lo aplica
+   * con object-position / background-position y transform: scale.
    */
+  const clampPct = (v) => Math.min(100, Math.max(0, Math.round(v * 10) / 10));
+
+  function setFrameVars(imgs, fr) {
+    for (const im of imgs) {
+      im.style.setProperty('--fx', `${fr.x}%`);
+      im.style.setProperty('--fy', `${fr.y}%`);
+      im.style.setProperty('--zoom', String(fr.zoom));
+    }
+  }
+
+  /** Crea las vistas (una por proporción) de `height` px de alto. Devuelve { el, imgs, frames }. */
+  function frameViews(src, views, height, { onClick } = {}) {
+    const imgs = [], frames = [];
+    const el = h('div', { class: 'framer__views' }, views.map((v) => {
+      const im = h('img', { src: mediaUrl(src), alt: '', draggable: 'false' });
+      imgs.push(im);
+      const frameEl = onClick
+        ? h('button', { type: 'button', class: 'framer__frame', title: 'Ajustar encuadre', onclick: onClick }, im)
+        : h('div', { class: 'framer__frame', tabindex: 0, 'aria-label': `Encuadre (${v.label})` }, im);
+      frameEl.style.aspectRatio = String(v.ratio);
+      frameEl.style.width = `min(100%, ${Math.round(height * v.ratio)}px)`;
+      frames.push(frameEl);
+      return h('figure', { class: 'framer__view' }, frameEl, h('figcaption', {}, v.label));
+    }));
+    return { el, imgs, frames };
+  }
+
   function frameEditor(f, obj, notify) {
     const cfg = f.frame;
     const read = () => ({ ...cfg.default, ...(obj[cfg.key] || {}) });
-    const write = (fr) => { obj[cfg.key] = fr; apply(); notify(); };
-    const clamp = (v) => Math.min(100, Math.max(0, Math.round(v * 10) / 10));
 
-    const zoom = h('input', { type: 'range', min: 1, max: 3, step: 0.05, 'aria-label': 'Zoom',
-      oninput: (e) => write({ ...read(), zoom: Number(e.target.value) }) });
-    const zoomOut = h('span', { class: 'framer__value' });
-    const viewsEl = h('div', { class: 'framer__views' });
+    const viewsBox = h('div');
+    const info = h('span', { class: 'framer__info' });
     const box = h('div', { class: 'framer' },
-      h('p', { class: 'field__help' }, 'Encuadre: arrastra la foto para elegir qué parte se ve en cada pantalla (también con las flechas del teclado). Con el zoom puedes acercarla.'),
-      viewsEl,
+      viewsBox,
       h('div', { class: 'framer__tools' },
-        h('label', { class: 'framer__zoom' }, 'Zoom', zoom, zoomOut),
-        h('button', { type: 'button', class: 'btn btn--small', onclick: () => write({ ...cfg.default }) }, 'Restablecer')));
+        h('button', { type: 'button', class: 'btn btn--small btn--primary', onclick: () => openModal() }, '⤢ Ajustar encuadre'),
+        info));
 
     let imgs = [];
     let builtFor = '';
     function apply() {
       const fr = read();
-      for (const im of imgs) {
-        im.style.setProperty('--fx', `${fr.x}%`);
-        im.style.setProperty('--fy', `${fr.y}%`);
-        im.style.setProperty('--zoom', String(fr.zoom));
-      }
-      zoom.value = String(fr.zoom);
-      zoomOut.textContent = `${Math.round(fr.zoom * 100)} %`;
+      setFrameVars(imgs, fr);
+      info.textContent = `Zoom ${Math.round(fr.zoom * 100)} %`;
     }
-
     function build() {
       const src = obj[f.key];
       box.hidden = !src;
@@ -437,54 +454,114 @@
       const key = `${src}|${views.map((v) => v.ratio).join(',')}`;
       if (key !== builtFor) {
         builtFor = key;
-        imgs = [];
-        viewsEl.replaceChildren(...views.map((v) => {
-          const im = h('img', { src: mediaUrl(src), alt: '', draggable: 'false' });
-          imgs.push(im);
-          const frameEl = h('div', { class: 'framer__frame', tabindex: 0, 'aria-label': `Encuadre (${v.label})` }, im);
-          frameEl.style.aspectRatio = String(v.ratio);
-          frameEl.style.width = `min(100%, ${Math.round(180 * v.ratio)}px)`;
-          enableDrag(frameEl, im);
-          return h('figure', { class: 'framer__view' }, frameEl, h('figcaption', {}, v.label));
-        }));
+        const v = frameViews(src, views, 110, { onClick: () => openModal() });
+        imgs = v.imgs;
+        viewsBox.replaceChildren(v.el);
       }
       apply();
     }
 
-    function enableDrag(frameEl, im) {
-      let start = null;
-      frameEl.addEventListener('pointerdown', (e) => {
-        if (!im.naturalWidth) return;
-        e.preventDefault();
-        frameEl.focus();
-        frameEl.setPointerCapture(e.pointerId);
-        const fr = read();
-        const r = frameEl.getBoundingClientRect();
-        const cover = Math.max(r.width / im.naturalWidth, r.height / im.naturalHeight);
-        // Cuántos px se desplaza la foto al pasar el punto de 0 % a 100 %
-        start = { px: e.clientX, py: e.clientY, fr,
-          spanX: fr.zoom * im.naturalWidth * cover - r.width,
-          spanY: fr.zoom * im.naturalHeight * cover - r.height };
-        frameEl.classList.add('is-dragging');
-      });
-      frameEl.addEventListener('pointermove', (e) => {
-        if (!start) return;
-        const fr = { ...read() };
-        if (start.spanX > 0.5) fr.x = clamp(start.fr.x - ((e.clientX - start.px) / start.spanX) * 100);
-        if (start.spanY > 0.5) fr.y = clamp(start.fr.y - ((e.clientY - start.py) / start.spanY) * 100);
-        write(fr);
-      });
-      const end = () => { start = null; frameEl.classList.remove('is-dragging'); };
-      frameEl.addEventListener('pointerup', end);
-      frameEl.addEventListener('pointercancel', end);
-      frameEl.addEventListener('keydown', (e) => {
-        const step = e.shiftKey ? 10 : 2;
-        const d = { ArrowLeft: [step, 0], ArrowRight: [-step, 0], ArrowUp: [0, step], ArrowDown: [0, -step] }[e.key];
-        if (!d) return;
-        e.preventDefault();
-        const fr = read();
-        write({ ...fr, x: clamp(fr.x + d[0]), y: clamp(fr.y + d[1]) });
-      });
+    function openModal() {
+      const src = obj[f.key];
+      if (!src) return;
+      const views = cfg.views(obj);
+      let draft = read();
+      const original = { ...draft };
+
+      const zoom = h('input', { type: 'range', min: 1, max: 3, step: 0.01, 'aria-label': 'Zoom',
+        oninput: (e) => update({ ...draft, zoom: Number(e.target.value) }) });
+      const zoomOut = h('span', { class: 'framer__value' });
+      const stage = h('div', { class: 'framer-modal__stage' });
+      const dlg = h('dialog', { class: 'framer-modal', 'aria-label': `Encuadre: ${f.label}` },
+        h('div', { class: 'framer-modal__head' },
+          h('h2', {}, `Encuadre · ${f.label}`),
+          h('button', { type: 'button', class: 'icon-btn', title: 'Cerrar sin aplicar', 'aria-label': 'Cerrar sin aplicar', onclick: () => close(false) }, '×')),
+        h('p', { class: 'field__help' }, 'Arrastra la foto para elegir qué parte se ve en cada pantalla (o usa las flechas del teclado; con Mayús va más rápido). Con la rueda del ratón o la barra puedes hacer zoom.'),
+        stage,
+        h('div', { class: 'framer-modal__foot' },
+          h('div', { class: 'framer__zoom', role: 'group', 'aria-label': 'Zoom' }, 'Zoom',
+            h('button', { type: 'button', class: 'icon-btn', title: 'Alejar', onclick: () => update({ ...draft, zoom: draft.zoom - 0.1 }) }, '−'),
+            zoom,
+            h('button', { type: 'button', class: 'icon-btn', title: 'Acercar', onclick: () => update({ ...draft, zoom: draft.zoom + 0.1 }) }, '+'),
+            zoomOut),
+          h('button', { type: 'button', class: 'btn btn--small', onclick: () => update({ ...cfg.default }) }, 'Restablecer'),
+          h('span', { class: 'framer-modal__spacer' }),
+          h('button', { type: 'button', class: 'btn', onclick: () => close(false) }, 'Cancelar'),
+          h('button', { type: 'button', class: 'btn btn--primary', onclick: () => close(true) }, 'Aplicar')));
+
+      let big = { imgs: [], frames: [] };
+      function update(fr) {
+        draft = { x: clampPct(fr.x), y: clampPct(fr.y), zoom: Math.round(Math.min(3, Math.max(1, fr.zoom)) * 100) / 100 };
+        setFrameVars(big.imgs, draft);
+        zoom.value = String(draft.zoom);
+        zoomOut.textContent = `${Math.round(draft.zoom * 100)} %`;
+      }
+      // Alto de las vistas: lo mayor posible para que quepan todas en una fila
+      function layout() {
+        const availW = Math.min(1200, window.innerWidth - 48) - 48 - (views.length - 1) * 16;
+        const availH = window.innerHeight - 260;
+        const sum = views.reduce((t, v) => t + v.ratio, 0);
+        const height = Math.max(200, Math.min(availH, availW / sum, 640));
+        big = frameViews(src, views, height);
+        big.frames.forEach((frameEl, i) => enableDrag(frameEl, big.imgs[i]));
+        stage.replaceChildren(big.el);
+        update(draft);
+      }
+      function enableDrag(frameEl, im) {
+        let start = null;
+        frameEl.addEventListener('pointerdown', (e) => {
+          if (!im.naturalWidth) return;
+          e.preventDefault();
+          frameEl.focus();
+          frameEl.setPointerCapture(e.pointerId);
+          const r = frameEl.getBoundingClientRect();
+          const cover = Math.max(r.width / im.naturalWidth, r.height / im.naturalHeight);
+          // Cuántos px se desplaza la foto al pasar el punto de 0 % a 100 %
+          start = { px: e.clientX, py: e.clientY, fr: { ...draft },
+            spanX: draft.zoom * im.naturalWidth * cover - r.width,
+            spanY: draft.zoom * im.naturalHeight * cover - r.height };
+          frameEl.classList.add('is-dragging');
+        });
+        frameEl.addEventListener('pointermove', (e) => {
+          if (!start) return;
+          const fr = { ...draft };
+          if (start.spanX > 0.5) fr.x = start.fr.x - ((e.clientX - start.px) / start.spanX) * 100;
+          if (start.spanY > 0.5) fr.y = start.fr.y - ((e.clientY - start.py) / start.spanY) * 100;
+          update(fr);
+        });
+        const end = () => { start = null; frameEl.classList.remove('is-dragging'); };
+        frameEl.addEventListener('pointerup', end);
+        frameEl.addEventListener('pointercancel', end);
+        frameEl.addEventListener('wheel', (e) => {
+          e.preventDefault();
+          update({ ...draft, zoom: draft.zoom * (e.deltaY < 0 ? 1.06 : 1 / 1.06) });
+        }, { passive: false });
+        frameEl.addEventListener('keydown', (e) => {
+          const step = e.shiftKey ? 10 : 2;
+          const d = { ArrowLeft: [step, 0], ArrowRight: [-step, 0], ArrowUp: [0, step], ArrowDown: [0, -step] }[e.key];
+          if (d) { e.preventDefault(); update({ ...draft, x: draft.x + d[0], y: draft.y + d[1] }); }
+          if (e.key === '+' || e.key === '-') { e.preventDefault(); update({ ...draft, zoom: draft.zoom + (e.key === '+' ? 0.1 : -0.1) }); }
+        });
+      }
+
+      function close(save) {
+        window.removeEventListener('resize', onResize);
+        if (save && (draft.x !== original.x || draft.y !== original.y || draft.zoom !== original.zoom)) {
+          obj[cfg.key] = { ...draft };
+          apply();
+          notify();
+        }
+        dlg.close();
+        dlg.remove();
+      }
+      let resizeTimer;
+      const onResize = () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(layout, 150); };
+      window.addEventListener('resize', onResize);
+      dlg.addEventListener('cancel', (e) => { e.preventDefault(); close(false); }); // tecla Esc
+      document.body.append(dlg);
+      layout();
+      dlg.showModal();
+      big.frames[0]?.focus();
     }
 
     build();
