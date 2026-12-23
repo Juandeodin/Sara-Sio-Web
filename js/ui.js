@@ -1,0 +1,97 @@
+/* Utilidades compartidas entre páginas. */
+const UI = (() => {
+  const esc = (s = '') =>
+    String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+
+  /** Imagen con marcador de posición si el archivo aún no existe. */
+  const img = (src, alt = '', cls = '') =>
+    `<img class="${cls}" src="${esc(src)}" alt="${esc(alt)}" loading="lazy"
+      onerror="this.parentNode.classList.add('is-ph');this.remove()">`;
+
+  const parseDate = iso => {
+    const [y, m, d] = iso.split('-').map(Number);
+    return new Date(y, m - 1, d);
+  };
+
+  const fmt = (iso, opts) => parseDate(iso).toLocaleDateString('en-GB', opts);
+
+  /** Fila de la agenda. */
+  function eventItem(c) {
+    const d = parseDate(c.date);
+    const day = d.getDate();
+    const month = fmt(c.date, { month: 'short' }).replace('.', '');
+    const year = d.getFullYear();
+    const weekday = fmt(c.date, { weekday: 'long' });
+    const tickets = c.tickets
+      ? `<a class="btn btn--small" href="${esc(c.tickets)}" target="_blank" rel="noopener">Tickets</a>`
+      : '';
+    return `
+      <li class="event">
+        <time class="event__date" datetime="${esc(c.date)}">
+          <span class="event__day">${day}</span>
+          <span class="event__month">${esc(month)} ${year}</span>
+        </time>
+        <div class="event__info">
+          <h3 class="event__title">${esc(c.title)}</h3>
+          ${c.composer ? `<p class="event__composer">${esc(c.composer)}</p>` : ''}
+          ${c.role ? `<p class="event__role">${esc(c.role)}</p>` : ''}
+          ${c.details ? `<p class="event__details">${esc(c.details)}</p>` : ''}
+        </div>
+        <div class="event__place">
+          <p class="event__venue">${esc(c.venue)}</p>
+          <p class="event__city">${esc(c.city)}</p>
+          <p class="event__time">${esc(weekday)}${c.time ? ' · ' + esc(c.time) : ''}</p>
+        </div>
+        <div class="event__cta">${tickets}</div>
+      </li>`;
+  }
+
+  function emptyState(text) {
+    return `<li class="empty">${esc(text)}</li>`;
+  }
+
+  function errorState(el, err) {
+    console.error(err);
+    el.innerHTML = `<p class="empty">Content could not be loaded. If you opened the file directly,
+      serve the folder with a local web server (see README).</p>`;
+  }
+
+  /* Cabecera: menú móvil y fondo al hacer scroll */
+  function initHeader() {
+    const header = $('.site-header');
+    const toggle = $('.nav-toggle');
+    const nav = $('#nav');
+    toggle?.addEventListener('click', () => {
+      const open = header.classList.toggle('is-open');
+      toggle.setAttribute('aria-expanded', open);
+      document.body.classList.toggle('no-scroll', open);
+    });
+    $$('a', nav).forEach(a => a.addEventListener('click', () => {
+      header.classList.remove('is-open');
+      toggle.setAttribute('aria-expanded', 'false');
+      document.body.classList.remove('no-scroll');
+    }));
+    if (!header.classList.contains('is-solid')) {
+      const onScroll = () => header.classList.toggle('is-scrolled', window.scrollY > 40);
+      onScroll();
+      window.addEventListener('scroll', onScroll, { passive: true });
+    }
+    $$('[data-year]').forEach(el => (el.textContent = new Date().getFullYear()));
+  }
+
+  /* Aparición suave de secciones */
+  function initReveal() {
+    if (!('IntersectionObserver' in window)) return;
+    const io = new IntersectionObserver(entries => {
+      entries.forEach(e => {
+        if (e.isIntersecting) { e.target.classList.add('is-visible'); io.unobserve(e.target); }
+      });
+    }, { threshold: 0.12 });
+    $$('.section').forEach(s => { s.classList.add('reveal'); io.observe(s); });
+  }
+
+  return { esc, $, $$, img, fmt, eventItem, emptyState, errorState, initHeader, initReveal };
+})();

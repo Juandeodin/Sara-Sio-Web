@@ -1,0 +1,74 @@
+[
+  {
+    "id": "c-2026-10-rigoletto",
+    "date": "2026-10-17",
+    "time": "19:30",
+    "title": "Rigoletto",
+    "composer": "Giuseppe Verdi",
+    "role": "Gilda",
+    "venue": "Sample Opera House",
+    "city": "Bilbao",
+    "details": "New production. Conductor to be announced.",
+    "tickets": ""
+  },
+  {
+    "id": "c-2026-12-gala",
+    "date": "2026-12-12",
+    "time": "20:00",
+    "title": "Christmas Opera Gala",
+    "composer": "Mozart · Puccini · Sorozábal",
+    "role": "Soprano soloist",
+    "venue": "Sample Auditorium",
+    "city": "Madrid",
+    "details": "",
+    "tickets": ""
+  },
+  {
+    "id": "c-2027-01-recital",
+    "date": "2027-01-24",
+    "time": "19:00",
+    "title": "Recital: Spanish Song",
+    "composer": "Granados · Falla · Montsalvatge",
+    "role": "With piano",
+    "venue": "Sample Chamber Hall",
+    "city": "Valencia",
+    "details": "A programme devoted to Spanish art song.",
+    "tickets": "https://example.com/tickets"
+  },
+  {
+    "id": "c-2027-03-figaro-1",
+    "date": "2027-03-05",
+    "time": "19:30",
+    "title": "Le nozze di Figaro",
+    "composer": "Wolfgang Amadeus Mozart",
+    "role": "Susanna",
+    "venue": "Sample Opera House",
+    "city": "Seville",
+    "details": "Premiere of the production.",
+    "tickets": "https://example.com/tickets"
+  },
+  {
+    "id": "c-2027-03-figaro-2",
+    "date": "2027-03-07",
+    "time": "18:00",
+    "title": "Le nozze di Figaro",
+    "composer": "Wolfgang Amadeus Mozart",
+    "role": "Susanna",
+    "venue": "Sample Opera House",
+    "city": "Seville",
+    "details": "",
+    "tickets": "https://example.com/tickets"
+  },
+  {
+    "id": "c-2027-05-requiem",
+    "date": "2027-05-15",
+    "time": "20:00",
+    "title": "Requiem",
+    "composer": "Gabriel Fauré",
+    "role": "Soprano soloist",
+    "venue": "Sample Cathedral",
+    "city": "Santiago de Compostela",
+    "details": "With orchestra and choir.",
+    "tickets": ""
+  }
+]

@@ -1,0 +1,8 @@
+[
+  { "id": "g1", "src": "assets/img/gallery/01.jpg", "caption": "Portrait", "credit": "Sample Photographer A", "orientation": "portrait" },
+  { "id": "g2", "src": "assets/img/gallery/02.jpg", "caption": "On stage", "credit": "Sample Photographer B", "orientation": "landscape" },
+  { "id": "g3", "src": "assets/img/gallery/03.jpg", "caption": "Recital", "credit": "Sample Photographer A", "orientation": "portrait" },
+  { "id": "g4", "src": "assets/img/gallery/04.jpg", "caption": "Rehearsal", "credit": "Sample Photographer B", "orientation": "landscape" },
+  { "id": "g5", "src": "assets/img/gallery/05.jpg", "caption": "Portrait", "credit": "Sample Photographer A", "orientation": "portrait" },
+  { "id": "g6", "src": "assets/img/gallery/06.jpg", "caption": "Production", "credit": "Sample Photographer B", "orientation": "landscape" }
+]

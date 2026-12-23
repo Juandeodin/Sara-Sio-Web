@@ -1,0 +1,39 @@
+{
+  "tagline": "A luminous voice devoted to the lyric repertoire, from the Baroque to twentieth-century opera.",
+  "bioTitle": "A soprano at home on the stage and in recital",
+  "portrait": "assets/img/portrait.jpg",
+  "bio": [
+    "Sara Sío is a Spanish soprano whose warm timbre and radiant upper register have taken her to opera houses and concert halls across Europe.",
+    "She trained in classical singing at the Conservatory and refined her craft in masterclasses with leading teachers. Her repertoire ranges from the Baroque and Mozart to bel canto, zarzuela and art song.",
+    "Recent roles include Susanna (Le nozze di Figaro), Gilda (Rigoletto) and Adina (L'elisir d'amore). She has worked with renowned orchestras and conductors and has won prizes at several international singing competitions.",
+    "A committed recitalist, she performs regularly with piano in programmes devoted to Spanish song, German Lied and French mélodie."
+  ],
+  "repertoire": [
+    { "role": "Susanna", "work": "Le nozze di Figaro", "composer": "W. A. Mozart" },
+    { "role": "Gilda", "work": "Rigoletto", "composer": "G. Verdi" },
+    { "role": "Adina", "work": "L'elisir d'amore", "composer": "G. Donizetti" },
+    { "role": "Pamina", "work": "Die Zauberflöte", "composer": "W. A. Mozart" },
+    { "role": "Musetta", "work": "La bohème", "composer": "G. Puccini" }
+  ],
+  "contact": {
+    "email": "contact@sarasio.com",
+    "location": "Madrid, Spain",
+    "management": {
+      "name": "Agency name",
+      "agent": "Agent name",
+      "email": "agency@example.com",
+      "phone": "+34 600 000 000"
+    },
+    "pressKit": "assets/sara-sio-press-kit.pdf"
+  },
+  "socials": [
+    { "name": "Instagram", "url": "https://instagram.com/" },
+    { "name": "YouTube", "url": "https://youtube.com/" },
+    { "name": "Spotify", "url": "https://open.spotify.com/" },
+    { "name": "Facebook", "url": "https://facebook.com/" }
+  ],
+  "credits": [
+    { "type": "Photography", "name": "Sample Photographer A", "note": "Hero and portrait" },
+    { "type": "Web design", "name": "" }
+  ]
+}

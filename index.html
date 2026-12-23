@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sara Sío · Soprano</title>
+  <meta name="description" content="Sara Sío, soprano. Biography, photo gallery, videos, performance calendar and contact.">
+  <meta property="og:title" content="Sara Sío · Soprano">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="assets/img/hero.jpg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="site-header" id="top">
+    <a class="brand" href="index.html">Sara Sío</a>
+    <button class="nav-toggle" aria-label="Open menu" aria-expanded="false" aria-controls="nav"><span></span><span></span></button>
+    <nav id="nav" class="nav">
+      <a href="#biography">Biography</a>
+      <a href="#gallery">Gallery</a>
+      <a href="#videos">Videos</a>
+      <a href="#calendar">Calendar</a>
+      <a href="#contact">Contact</a>
+    </nav>
+  </header>
+
+  <section class="hero">
+    <div class="hero__media" data-bg="assets/img/hero.jpg"></div>
+    <div class="hero__content">
+      <h1 class="hero__name">Sara Sío</h1>
+      <p class="hero__voice">Soprano</p>
+      <p class="hero__tagline" data-field="tagline"></p>
+    </div>
+    <a class="hero__scroll" href="#biography" aria-label="Scroll down">↓</a>
+  </section>
+
+  <main id="main">
+
+    <section id="biography" class="section bio">
+      <div class="bio__image frame" data-field="portrait"></div>
+      <div class="bio__text">
+        <p class="eyebrow">Biography</p>
+        <h2 class="title" data-field="bioTitle"></h2>
+        <div class="bio__body" data-field="bio"></div>
+        <button class="link-btn bio__more" hidden>Read more</button>
+        <div class="repertoire" hidden>
+          <h3 class="subtitle">Selected repertoire</h3>
+          <ul class="repertoire__list"></ul>
+        </div>
+      </div>
+    </section>
+
+    <section id="gallery" class="section section--tint">
+      <div class="section__head">
+        <p class="eyebrow">Gallery</p>
+        <h2 class="title">Photographs</h2>
+      </div>
+      <div class="gallery" data-list="gallery"></div>
+    </section>
+
+    <section id="videos" class="section">
+      <div class="section__head">
+        <p class="eyebrow">Videos</p>
+        <h2 class="title">Watch &amp; listen</h2>
+      </div>
+      <div class="videos" data-list="videos"></div>
+    </section>
+
+    <section id="calendar" class="section section--dark">
+      <div class="section__head">
+        <p class="eyebrow">Calendar</p>
+        <h2 class="title">Upcoming performances</h2>
+      </div>
+      <ol class="events" data-list="upcoming"></ol>
+      <div class="section__foot"><a class="btn btn--light" href="calendar.html">Full calendar</a></div>
+    </section>
+
+    <section id="contact" class="section contact">
+      <div class="section__head">
+        <p class="eyebrow">Contact</p>
+        <h2 class="title">Get in touch</h2>
+      </div>
+      <div class="contact__grid" data-list="contact"></div>
+      <div class="socials" data-list="socials"></div>
+    </section>
+
+  </main>
+
+  <footer class="site-footer">
+    <p>© <span data-year></span> Sara Sío · Soprano</p>
+    <p class="credits" data-list="credits" hidden></p>
+    <a href="#top">Back to top ↑</a>
+  </footer>
+
+  <dialog class="lightbox" aria-label="Enlarged photo">
+    <button class="lightbox__close" aria-label="Close">×</button>
+    <button class="lightbox__nav lightbox__prev" aria-label="Previous">‹</button>
+    <figure><img alt=""><figcaption></figcaption></figure>
+    <button class="lightbox__nav lightbox__next" aria-label="Next">›</button>
+  </dialog>
+
+  <script src="js/data.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
