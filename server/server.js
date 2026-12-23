@@ -328,8 +328,8 @@ async function handleApi(req, res, pathname) {
 /* Servidor                                                            */
 /* ------------------------------------------------------------------ */
 const ADMIN_CSP = [
-  "default-src 'self'", "img-src 'self' data: blob: https://i.ytimg.com", "style-src 'self'",
-  "script-src 'self'", "connect-src 'self'", "frame-ancestors 'none'", "base-uri 'none'", "form-action 'self'",
+  "default-src 'self'", "img-src 'self' data: blob: https://i.ytimg.com", "style-src 'self' https://fonts.googleapis.com",
+  "font-src 'self' https://fonts.gstatic.com", "script-src 'self'", "connect-src 'self'", "frame-ancestors 'none'", "base-uri 'none'", "form-action 'self'",
 ].join('; ');
 
 const server = http.createServer(async (req, res) => {

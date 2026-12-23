@@ -1,4 +1,14 @@
 {
+  "heroName": "Sara Sío",
+  "heroVoice": "Soprano",
+  "heroLayout": {
+    "align": "left",
+    "desktop": { "x": 0, "y": 100 },
+    "mobile": { "x": 0, "y": 100 },
+    "nameSize": 1,
+    "voiceSize": 1,
+    "taglineSize": 1
+  },
   "tagline": "A luminous voice devoted to the lyric repertoire, from the Baroque to twentieth-century opera.",
   "bioTitle": "A soprano at home on the stage and in recital",
   "hero": "assets/img/hero.jpg",

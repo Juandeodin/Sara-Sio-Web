@@ -118,7 +118,7 @@
           frame: { key: 'heroFrame', default: { x: 50, y: 25, zoom: 1 }, views: () => [
             { label: 'Ordenador', ratio: 16 / 9 }, { label: 'Móvil', ratio: 9 / 19 },
           ] } },
-        { key: 'tagline', label: 'Frase bajo el nombre', type: 'textarea', rows: 2 },
+        { key: 'heroLayout', label: 'Textos de la portada', type: 'heroText' },
         { key: 'portrait', label: 'Retrato de la biografía', type: 'image', help: 'Vertical (proporción 4:5).',
           frame: { key: 'portraitFrame', default: { x: 50, y: 50, zoom: 1 }, views: () => [
             { label: 'Ordenador y móvil', ratio: 4 / 5 },
@@ -343,6 +343,8 @@
         return youtubeField(f, obj, notify, id);
       case 'paragraphs':
         return paragraphsField(f, obj, notify);
+      case 'heroText':
+        return heroTextField(f, obj, notify);
       case 'list':
         obj[f.key] = obj[f.key] || [];
         return h('div', { class: 'field' }, h('span', { class: 'field__label' }, f.label), listField(f, obj[f.key], notify));
@@ -550,6 +552,7 @@
           obj[cfg.key] = { ...draft };
           apply();
           notify();
+          changed(obj);
         }
         dlg.close();
         dlg.remove();
@@ -566,6 +569,192 @@
 
     build();
     watch(obj, box, build);
+    return box;
+  }
+
+  /**
+   * Textos de la portada (nombre, voz y frase): contenido, alineación, tamaños y
+   * posición. La posición se elige arrastrando los textos sobre dos vistas a
+   * escala de la portada (ordenador y móvil), que usan la foto y su encuadre.
+   * Guarda heroName, heroVoice, tagline y heroLayout = { align, desktop: {x, y},
+   * mobile: {x, y}, nameSize, voiceSize, taglineSize } (x, y en %).
+   */
+  const HERO_LAYOUT_DEFAULT = { align: 'left', desktop: { x: 0, y: 100 }, mobile: { x: 0, y: 100 }, nameSize: 1, voiceSize: 1, taglineSize: 1 };
+  // Tamaño real (px) de las pantallas que se simulan; se muestran reducidas
+  const HERO_SCREENS = [
+    { key: 'desktop', label: 'Ordenador', w: 1440, h: 810 },
+    { key: 'mobile', label: 'Móvil', w: 390, h: 844 },
+  ];
+
+  function heroTextField(f, obj, notify) {
+    if (obj.heroName === undefined) obj.heroName = 'Sara Sío';
+    if (obj.heroVoice === undefined) obj.heroVoice = 'Soprano';
+    const cur = obj[f.key] || {};
+    const L = (obj[f.key] = {
+      ...HERO_LAYOUT_DEFAULT, ...cur,
+      desktop: { ...HERO_LAYOUT_DEFAULT.desktop, ...(cur.desktop || {}) },
+      mobile: { ...HERO_LAYOUT_DEFAULT.mobile, ...(cur.mobile || {}) },
+    });
+    const commit = () => { notify(); paint(); };
+
+    // Alineación
+    const alignBtns = [['left', 'Izquierda'], ['center', 'Centro'], ['right', 'Derecha']].map(([v, label]) =>
+      h('button', { type: 'button', class: 'seg__btn', 'data-v': v, onclick: () => { L.align = v; commit(); } }, label));
+
+    // Tamaños
+    const sizeCtl = (key, label, min, max) => {
+      const out = h('span', { class: 'framer__value' });
+      const input = h('input', { type: 'range', min, max, step: 0.05, 'aria-label': `Tamaño: ${label}`,
+        oninput: (e) => { L[key] = Number(e.target.value); commit(); } });
+      return { key, input, out, el: h('label', { class: 'hero-ed__size' }, h('span', {}, label), input, out) };
+    };
+    const sizes = [sizeCtl('nameSize', 'Nombre', 0.5, 1.6), sizeCtl('voiceSize', 'Voz', 0.5, 2), sizeCtl('taglineSize', 'Frase', 0.5, 1.6)];
+
+    // Vistas a escala
+    const views = HERO_SCREENS.map((scr) => {
+      const name = h('h1', { class: 'hp__name' });
+      const voice = h('p', { class: 'hp__voice' });
+      const tagline = h('p', { class: 'hp__tagline' });
+      const text = h('div', { class: 'hp__text' }, name, voice, tagline);
+      const content = h('div', { class: 'hp__content' }, text);
+      const hero = h('div', { class: 'hp__hero' }, content);
+      const media = h('div', { class: 'hp__media' });
+      const screen = h('div', { class: 'hp__screen' }, media, hero);
+      screen.style.width = `${scr.w}px`;
+      screen.style.height = `${scr.h}px`;
+      const box = h('div', { class: 'hp', tabindex: 0, role: 'application',
+        'aria-label': `Posición de los textos (${scr.label}). Arrastra o usa las flechas.` }, screen);
+      const v = { scr, box, screen, media, hero, content, text, name, voice, tagline };
+      enableDrag(v);
+      return v;
+    });
+    const viewsEl = h('div', { class: 'hero-ed__views' },
+      views.map((v) => h('figure', { class: 'framer__view' }, v.box, h('figcaption', {}, v.scr.label))));
+
+    function scaleViews() {
+      const avail = viewsEl.clientWidth - 16 * (views.length - 1) - 4;
+      if (avail <= 0) return;
+      const sumRatio = views.reduce((t, v) => t + v.scr.w / v.scr.h, 0);
+      const height = Math.max(160, Math.min(320, avail / sumRatio));
+      for (const v of views) {
+        const s = height / v.scr.h;
+        v.scale = s;
+        v.box.style.width = `${Math.round(v.scr.w * s)}px`;
+        v.box.style.height = `${Math.round(height)}px`;
+        v.screen.style.transform = `scale(${s})`;
+      }
+    }
+    new ResizeObserver(scaleViews).observe(viewsEl);
+
+    let shownHero = null;
+    function paint() {
+      for (const b of alignBtns) b.setAttribute('aria-pressed', String(b.dataset.v === L.align));
+      for (const c of sizes) { c.input.value = String(L[c.key]); c.out.textContent = `${Math.round(L[c.key] * 100)} %`; }
+      const fr = { x: 50, y: 25, zoom: 1, ...(obj.heroFrame || {}) };
+      if (obj.hero !== shownHero) {
+        // Como en la web: solo se pone la foto si carga; si no, queda el degradado
+        shownHero = obj.hero;
+        const src = mediaUrl(obj.hero);
+        const setBg = (val) => { if (shownHero === obj.hero) for (const v of views) v.media.style.backgroundImage = val; };
+        setBg('');
+        if (src) { const probe = new Image(); probe.onload = () => setBg(`url("${encodeURI(src)}")`); probe.src = src; }
+      }
+      for (const v of views) {
+        v.media.style.setProperty('--fx', `${fr.x}%`);
+        v.media.style.setProperty('--fy', `${fr.y}%`);
+        v.media.style.setProperty('--zoom', String(fr.zoom));
+        const pos = L[v.scr.key];
+        v.hero.style.setProperty('--px', String(pos.x / 100));
+        v.hero.style.setProperty('--py', String(pos.y / 100));
+        v.hero.style.setProperty('--name-size', String(L.nameSize));
+        v.hero.style.setProperty('--voice-size', String(L.voiceSize));
+        v.hero.style.setProperty('--tagline-size', String(L.taglineSize));
+        v.text.className = `hp__text hp__text--${L.align}`;
+        for (const [el, key] of [[v.name, 'heroName'], [v.voice, 'heroVoice'], [v.tagline, 'tagline']]) {
+          el.textContent = obj[key] || '';
+          el.hidden = !String(obj[key] || '').trim();
+        }
+      }
+    }
+
+    function setPos(v, x, y) {
+      L[v.scr.key] = { x: clampPct(x), y: clampPct(y) };
+      commit();
+    }
+
+    function enableDrag(v) {
+      let start = null;
+      v.box.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        v.box.focus();
+        v.box.setPointerCapture(e.pointerId);
+        const s = v.scale || 1;
+        const content = v.content.getBoundingClientRect();
+        const text = v.text.getBoundingClientRect();
+        const heroR = v.hero.getBoundingClientRect();
+        const cs = getComputedStyle(v.hero);
+        const inner = heroR.height - (parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom)) * s;
+        const pos = L[v.scr.key];
+        // Píxeles (en pantalla) que recorre el texto al pasar de 0 % a 100 %
+        start = { px: e.clientX, py: e.clientY, x: pos.x, y: pos.y,
+          spanX: content.width - text.width, spanY: inner - content.height };
+        v.box.classList.add('is-dragging');
+      });
+      v.box.addEventListener('pointermove', (e) => {
+        if (!start) return;
+        const pos = L[v.scr.key];
+        const x = start.spanX > 0.5 ? start.x + ((e.clientX - start.px) / start.spanX) * 100 : pos.x;
+        const y = start.spanY > 0.5 ? start.y + ((e.clientY - start.py) / start.spanY) * 100 : pos.y;
+        setPos(v, x, y);
+      });
+      const end = () => { start = null; v.box.classList.remove('is-dragging'); };
+      v.box.addEventListener('pointerup', end);
+      v.box.addEventListener('pointercancel', end);
+      v.box.addEventListener('keydown', (e) => {
+        const step = e.shiftKey ? 10 : 2;
+        const d = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key];
+        if (!d) return;
+        e.preventDefault();
+        const pos = L[v.scr.key];
+        setPos(v, pos.x + d[0], pos.y + d[1]);
+      });
+    }
+
+    // Posiciones rápidas
+    const presets = [
+      ['↙ Abajo izquierda', 0, 100], ['↓ Abajo centro', 50, 100], ['↘ Abajo derecha', 100, 100],
+      ['● Centro', 50, 50], ['↖ Arriba izquierda', 0, 0],
+    ];
+    const presetBar = h('div', { class: 'hero-ed__presets' },
+      h('span', { class: 'hero-ed__label' }, 'Colocar en'),
+      h('select', { 'aria-label': 'Pantalla', class: 'hero-ed__which' },
+        h('option', { value: 'both' }, 'ordenador y móvil'), h('option', { value: 'desktop' }, 'solo ordenador'), h('option', { value: 'mobile' }, 'solo móvil')),
+      presets.map(([label, x, y]) => h('button', { type: 'button', class: 'btn btn--small', onclick: (e) => {
+        const which = e.target.parentNode.querySelector('.hero-ed__which').value;
+        for (const k of which === 'both' ? ['desktop', 'mobile'] : [which]) L[k] = { x, y };
+        commit();
+      } }, label)),
+      h('button', { type: 'button', class: 'btn btn--small', onclick: () => {
+        Object.assign(L, clone(HERO_LAYOUT_DEFAULT));
+        commit();
+      } }, 'Restablecer todo'));
+
+    const box = h('fieldset', { class: 'group hero-ed' }, h('legend', {}, f.label),
+      h('div', { class: 'row' },
+        renderField({ key: 'heroName', label: 'Nombre', type: 'text', placeholder: 'Sara Sío' }, obj, notify),
+        renderField({ key: 'heroVoice', label: 'Voz / subtítulo', type: 'text', placeholder: 'Soprano' }, obj, notify)),
+      renderField({ key: 'tagline', label: 'Frase bajo el nombre', type: 'textarea', rows: 2 }, obj, notify),
+      h('p', { class: 'field__help' }, 'Si dejas un texto vacío, no aparece en la web.'),
+      h('div', { class: 'hero-ed__tools' },
+        h('div', { class: 'hero-ed__align' }, h('span', { class: 'hero-ed__label' }, 'Alineación'),
+          h('div', { class: 'seg', role: 'group', 'aria-label': 'Alineación' }, alignBtns)),
+        h('div', { class: 'hero-ed__sizes' }, h('span', { class: 'hero-ed__label' }, 'Tamaño'), sizes.map((c) => c.el))),
+      h('p', { class: 'field__help' }, 'Posición: arrastra los textos en cada vista para colocarlos (o selecciona una vista y usa las flechas del teclado; con Mayús va más rápido). Ordenador y móvil se colocan por separado.'),
+      viewsEl,
+      presetBar);
+
+    paint();
+    watch(obj, box, paint);
     return box;
   }
 
@@ -746,7 +935,7 @@
   /* Guardar / descartar                                           */
   /* ------------------------------------------------------------ */
   const FILE_NAMES = { profile: 'Perfil', concerts: 'Agenda', videos: 'Vídeos', gallery: 'Galería' };
-  const FIELD_NAMES = { date: 'fecha', time: 'hora', tickets: 'enlace de entradas', url: 'enlace', email: 'email', src: 'foto', youtubeId: 'vídeo', hero: 'foto de portada', portrait: 'retrato', pressKit: 'dossier', heroFrame: 'encuadre de portada', portraitFrame: 'encuadre del retrato', frame: 'encuadre', zoom: 'zoom' };
+  const FIELD_NAMES = { date: 'fecha', time: 'hora', tickets: 'enlace de entradas', url: 'enlace', email: 'email', src: 'foto', youtubeId: 'vídeo', hero: 'foto de portada', portrait: 'retrato', pressKit: 'dossier', heroFrame: 'encuadre de portada', heroName: 'nombre de portada', heroVoice: 'voz de portada', heroLayout: 'textos de portada', tagline: 'frase de portada', portraitFrame: 'encuadre del retrato', frame: 'encuadre', zoom: 'zoom' };
 
   /** Convierte "concerts[2].date: fecha no válida" en algo legible. */
   function friendlyError(msg) {

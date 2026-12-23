@@ -133,10 +133,17 @@ p { margin: 0 0 1em; }
 /* ---------- Hero ---------- */
 .hero {
   position: relative; min-height: 100svh;
-  display: flex; align-items: flex-end;
-  padding: 0 var(--pad) clamp(4rem, 10vh, 7rem);
+  display: flex; flex-direction: column;
+  padding: 6.5rem var(--pad) clamp(4rem, 10vh, 7rem);
   color: var(--ivory); overflow: hidden; background: var(--ink);
+  /* Posición de los textos elegida en el panel (0 = izquierda/arriba, 1 = derecha/abajo) */
+  --px: var(--hx, 0); --py: var(--hy, 1);
 }
+@media (max-width: 700px) { .hero { --px: var(--hxm, 0); --py: var(--hym, 1); } }
+/* Huecos flexibles arriba y abajo que reparten el espacio libre según --py */
+.hero::before, .hero::after { content: ''; flex: 1 1 0; }
+.hero::before { flex-grow: var(--py); }
+.hero::after { flex-grow: calc(1 - var(--py)); }
 .hero__media {
   position: absolute; inset: 0;
   background:
@@ -152,18 +159,29 @@ p { margin: 0 0 1em; }
   background: linear-gradient(180deg, rgba(15,13,11,.35) 0%, rgba(15,13,11,0) 35%, rgba(15,13,11,.75) 100%);
 }
 @keyframes heroIn { to { transform: scale(var(--zoom, 1)); } }
-.hero__content { position: relative; max-width: var(--wrap); width: 100%; margin: 0 auto; }
+.hero__content { position: relative; flex: none; max-width: var(--wrap); width: 100%; margin: 0 auto; }
+.hero__text {
+  position: relative; width: fit-content; max-width: 100%;
+  left: calc(var(--px) * 100%); transform: translateX(calc(var(--px) * -100%));
+}
+.hero__text--center { text-align: center; }
+.hero__text--right { text-align: right; }
+.hero__text--center .hero__tagline { margin-inline: auto; }
+.hero__text--right .hero__tagline { margin-left: auto; }
+/* El espaciado de letras deja hueco tras la última letra: se compensa */
+.hero__text--center .hero__voice { text-indent: .6em; }
+.hero__text--right .hero__voice { margin-right: -.6em; }
 .hero__name {
   font-family: var(--serif); font-weight: 300;
-  font-size: clamp(4rem, 13vw, 10.5rem); line-height: .9; letter-spacing: -.02em;
+  font-size: calc(clamp(4rem, 13vw, 10.5rem) * var(--name-size, 1)); line-height: .9; letter-spacing: -.02em;
   opacity: 0; animation: fadeUp 1.4s .3s var(--ease) forwards;
 }
 .hero__voice {
-  font-size: .82rem; letter-spacing: .6em; text-transform: uppercase; color: var(--gold-light);
+  font-size: calc(.82rem * var(--voice-size, 1)); letter-spacing: .6em; text-transform: uppercase; color: var(--gold-light);
   margin: 1.4rem 0 0; opacity: 0; animation: fadeUp 1.4s .6s var(--ease) forwards;
 }
 .hero__tagline {
-  font-family: var(--serif); font-style: italic; font-size: clamp(1.15rem, 2vw, 1.45rem);
+  font-family: var(--serif); font-style: italic; font-size: calc(clamp(1.15rem, 2vw, 1.45rem) * var(--tagline-size, 1));
   max-width: 32ch; margin-top: 1.4rem; color: rgba(247,243,236,.8);
   opacity: 0; animation: fadeUp 1.4s .9s var(--ease) forwards;
 }

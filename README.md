@@ -90,7 +90,7 @@ El panel está en español; lo que Sara escribe se publica tal cual en la web, e
 
 | Sección | Qué se edita |
 |---|---|
-| Portada y biografía | Foto de portada, frase, retrato (con su encuadre), párrafos de la biografía y repertorio |
+| Portada y biografía | Foto de portada, textos de la portada (nombre, voz, frase: contenido, posición, alineación y tamaño), retrato (con su encuadre), párrafos de la biografía y repertorio |
 | Galería | Subida múltiple de fotos, encuadre, pie, crédito del fotógrafo, formato y orden |
 | Vídeos | Se pega el enlace de YouTube; título, subtítulo y crédito |
 | Agenda | Actuaciones; se ordenan solas por fecha y pasan a «Past» cuando la fecha ya ha pasado |
@@ -107,6 +107,13 @@ Detalles:
   se arrastra la foto para elegir qué parte se ve y se ajusta el zoom (hasta 300 %) con
   la barra o la rueda del ratón. «Aplicar» lo confirma; «Cancelar» o Esc lo descartan. Se guarda como `{ x, y, zoom }` en `heroFrame`, `portraitFrame` y en el
   campo `frame` de cada foto; al subir una foto nueva el encuadre vuelve al centro.
+- **Textos de la portada**: se editan el nombre, la voz (p. ej. «Soprano») y la frase;
+  un texto vacío no aparece. Se eligen la alineación (izquierda, centro, derecha) y el
+  tamaño de cada texto, y su posición arrastrándolos sobre dos vistas a escala de la
+  portada (ordenador y móvil, por separado; también con las flechas o con los botones
+  «Colocar en»). Se guarda en `heroName`, `heroVoice`, `tagline` y `heroLayout`
+  (`{ align, desktop: {x, y}, mobile: {x, y}, nameSize, voiceSize, taglineSize }`, x/y en %).
+  La vista de móvil se aplica en pantallas de hasta 700 px de ancho.
 - Los cambios no se publican hasta pulsar **Guardar cambios** (o Ctrl+S). Si se cierra
   la pestaña con cambios pendientes, el navegador avisa.
 - Cada guardado crea una copia de seguridad en `data/backups/` (se conservan las 30

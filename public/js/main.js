@@ -15,10 +15,35 @@
     probe.src = src;
   }
 
+  // Textos del hero: contenido, posición (ordenador / móvil), alineación y tamaños
+  function setHeroText(p) {
+    const hero = $('.hero');
+    const text = $('.hero__text');
+    if (!hero || !text) return;
+    for (const key of ['heroName', 'heroVoice', 'tagline']) {
+      const el = $(`[data-field="${key}"]`);
+      if (typeof p[key] === 'string') el.textContent = p[key];
+      el.hidden = !el.textContent.trim();
+    }
+    const L = p.heroLayout;
+    if (!L || typeof L !== 'object') return;
+    const n = (v, min, max) => (Number.isFinite(+v) ? Math.min(max, Math.max(min, +v)) : null);
+    const pos = [['--hx', L.desktop?.x], ['--hy', L.desktop?.y], ['--hxm', L.mobile?.x], ['--hym', L.mobile?.y]];
+    for (const [k, raw] of pos) {
+      const v = raw == null || raw === '' ? null : n(raw, 0, 100);
+      if (v != null) hero.style.setProperty(k, String(v / 100));
+    }
+    for (const [k, prop] of [['nameSize', '--name-size'], ['voiceSize', '--voice-size'], ['taglineSize', '--tagline-size']]) {
+      const v = n(L[k], 0.5, 2);
+      if (v != null) hero.style.setProperty(prop, String(v));
+    }
+    if (L.align === 'center' || L.align === 'right') text.classList.add(`hero__text--${L.align}`);
+  }
+
   /* ---------- Perfil / biografía / contacto ---------- */
   DataStore.get('profile').then(p => {
     setHero(p.hero || 'assets/img/hero.jpg', p.heroFrame);
-    $('[data-field="tagline"]').textContent = p.tagline || '';
+    setHeroText(p);
     $('[data-field="bioTitle"]').textContent = p.bioTitle || '';
     $('[data-field="portrait"]').innerHTML = img(p.portrait, 'Portrait of Sara Sío', '', p.portraitFrame);
 

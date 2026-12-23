@@ -77,6 +77,15 @@ const num = (min, max, def) => (v, path) => {
 /** Encuadre de una foto: punto de interés (x, y en %) y zoom (1 = sin zoom). */
 const frame = (x = 50, y = 50) => obj({ x: num(0, 100, x), y: num(0, 100, y), zoom: num(1, 3, 1) });
 
+/** Texto con valor por defecto si el campo no existe (vacío sí se respeta). */
+const strDef = (max, def) => (v, path) => (v === undefined ? def : str(max)(v, path));
+
+/** Opción de una lista, con valor por defecto si falta. */
+const choice = (values, def) => (v, path) => (v == null || v === '' ? def : oneOf(values)(v, path));
+
+/** Posición de un bloque en pantalla, en % (0 = izquierda/arriba, 100 = derecha/abajo). */
+const point = (x, y) => obj({ x: num(0, 100, x), y: num(0, 100, y) });
+
 const id = () => (v) => (typeof v === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(v) ? v : crypto.randomUUID().slice(0, 8));
 
 const obj = (shape) => (v, path) => {
@@ -96,7 +105,17 @@ const list = (item, max = 500) => (v, path) => {
 
 const schemas = {
   profile: obj({
+    heroName: strDef(80, 'Sara Sío'),
+    heroVoice: strDef(80, 'Soprano'),
     tagline: str(300),
+    heroLayout: obj({
+      align: choice(['left', 'center', 'right'], 'left'),
+      desktop: point(0, 100),
+      mobile: point(0, 100),
+      nameSize: num(0.5, 1.6, 1),
+      voiceSize: num(0.5, 2, 1),
+      taglineSize: num(0.5, 1.6, 1),
+    }),
     bioTitle: str(200),
     hero: media(),
     heroFrame: frame(50, 25),
