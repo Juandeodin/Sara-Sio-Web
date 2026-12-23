@@ -31,20 +31,34 @@ En ejecución, el servidor usa dos carpetas persistentes:
 | `/app/storage/data`  | `profile.json`, `concerts.json`, `videos.json`, `gallery.json`, credenciales (`.auth.json`) y `backups/` |
 | `/app/storage/media` | Fotos y PDFs subidos desde el panel (se sirven en `/media/...`) |
 
+## Imagen Docker
+
+GitHub Actions ([.github/workflows/docker.yml](.github/workflows/docker.yml)) construye la
+imagen en cada push a `main` y la publica en GitHub Container Registry, para
+`amd64` y `arm64`:
+
+```
+ghcr.io/juandeodin/sara-sio-web:latest
+```
+
+También se publica `:sha-xxxxxxx` por cada commit y `:1.2.3` al crear una etiqueta `v1.2.3`
+(útil para volver a una versión anterior). La primera vez, el paquete se crea como
+**privado**: en GitHub › Packages › sara-sio-web › Package settings, cámbialo a
+**Public** para que CasaOS pueda descargarlo sin credenciales (o haz `docker login ghcr.io`
+en el servidor con un token con permiso `read:packages`).
+
 ## Instalar en CasaOS
 
-1. Copia el proyecto al servidor (por ejemplo `git clone` en `/DATA/AppData/sara-sio-web/src`).
-2. Edita `docker-compose.yml` y cambia **`ADMIN_PASSWORD`** (mínimo 8 caracteres).
-   Revisa el puerto (`8080`) y las rutas de los volúmenes si quieres otras.
-3. Por SSH, desde la carpeta del proyecto:
-   ```bash
-   docker compose up -d --build
-   ```
-   La app aparecerá en el panel de CasaOS. También se puede importar el compose desde
-   *App Store → + → Instalar app personalizada*, pero ahí hay que construir antes la
-   imagen (`docker build -t sara-sio-web .`), porque CasaOS no compila desde código.
-4. Abre `http://IP-DEL-SERVIDOR:8080` (web) y `http://IP-DEL-SERVIDOR:8080/admin` (panel).
-   Usuario: `sara` (o el de `ADMIN_USER`) y la contraseña del paso 2.
+1. Copia [docker-compose.yml](docker-compose.yml) al servidor y cambia **`ADMIN_PASSWORD`**
+   (mínimo 8 caracteres). Revisa el puerto (`8080`) y las rutas de los volúmenes.
+2. Instálalo de una de estas formas:
+   - CasaOS: *App Store → + → Instalar app personalizada → Importar* y pega el compose.
+   - Por SSH, en la carpeta del compose: `docker compose up -d`
+3. Abre `http://IP-DEL-SERVIDOR:8080` (web) y `http://IP-DEL-SERVIDOR:8080/admin` (panel).
+   Usuario: `sara` (o el de `ADMIN_USER`) y la contraseña del paso 1.
+
+Para actualizar tras nuevos cambios en el código: `docker compose pull && docker compose up -d`
+(o «Actualizar» en CasaOS).
 
 En el primer arranque se copia el contenido de ejemplo de `data/`. A partir de ahí
 manda lo que haya en el volumen: **reconstruir o actualizar el contenedor no borra

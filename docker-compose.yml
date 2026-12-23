@@ -1,12 +1,15 @@
 # Web de Sara Sío para CasaOS.
+# Usa la imagen que GitHub Actions publica en ghcr.io en cada push a main.
 # Importar en CasaOS: App Store › "+" › Instalar app personalizada › Importar (pegar este archivo),
-# o por SSH: docker compose up -d --build  (desde la carpeta del proyecto).
+# o por SSH: docker compose up -d
+# Para actualizar a la última versión: docker compose pull && docker compose up -d
 name: sara-sio-web
 
 services:
   web:
-    build: .
-    image: sara-sio-web:latest
+    image: ghcr.io/juandeodin/sara-sio-web:latest
+    # Para compilar en el propio servidor en lugar de descargar la imagen:
+    # build: .
     container_name: sara-sio-web
     restart: unless-stopped
     ports:
