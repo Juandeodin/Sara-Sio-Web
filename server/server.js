@@ -173,12 +173,42 @@ function safeJoin(base, urlPath) {
   return full === base || full.startsWith(base + path.sep) ? full : null;
 }
 
+/**
+ * Añade ?v=<versión> a los CSS y JS propios que enlaza una página, para que
+ * al actualizar la web cambie su URL y ninguna caché (navegador, Cloudflare...)
+ * siga sirviendo la copia antigua.
+ */
+async function versionAssets(html, file) {
+  const dir = path.dirname(file);
+  const refs = [...new Set([...html.matchAll(/\b(?:href|src)="([^":?#]+\.(?:css|js))"/g)].map((m) => m[1]))];
+  const versions = new Map();
+  await Promise.all(refs.map(async (ref) => {
+    const target = ref.startsWith('/') ? safeJoin(cfg.publicDir, ref) : path.resolve(dir, ref);
+    if (!target || !(target === cfg.publicDir || target.startsWith(cfg.publicDir + path.sep))) return;
+    try {
+      const st = await fsp.stat(target);
+      versions.set(ref, crypto.createHash('sha1').update(`${st.size}-${st.mtimeMs}`).digest('hex').slice(0, 10));
+    } catch { /* el archivo no existe: se deja el enlace tal cual */ }
+  }));
+  return html.replace(/\b(href|src)="([^":?#]+\.(?:css|js))"/g, (m, attr, ref) =>
+    (versions.has(ref) ? `${attr}="${ref}?v=${versions.get(ref)}"` : m));
+}
+
 async function serveFile(req, res, file, cache) {
   let stat;
   try { stat = await fsp.stat(file); } catch { return false; }
   if (stat.isDirectory()) return serveFile(req, res, path.join(file, 'index.html'), cache);
   const name = path.basename(file);
   if (name.startsWith('.')) return false;
+  if (path.extname(file).toLowerCase() === '.html') {
+    const body = Buffer.from(await versionAssets(await fsp.readFile(file, 'utf8'), file));
+    const etag = `"${crypto.createHash('sha1').update(body).digest('hex').slice(0, 16)}"`;
+    const headers = { 'Content-Type': TYPES['.html'], 'Cache-Control': cache, ETag: etag };
+    if (req.headers['if-none-match'] === etag) { send(res, 304, null, headers); return true; }
+    res.writeHead(200, { ...headers, 'Content-Length': body.length });
+    res.end(req.method === 'HEAD' ? undefined : body);
+    return true;
+  }
   const etag = `"${stat.size.toString(16)}-${stat.mtimeMs.toString(16)}"`;
   const headers = {
     'Content-Type': TYPES[path.extname(file).toLowerCase()] || 'application/octet-stream',
@@ -337,8 +367,8 @@ const server = http.createServer(async (req, res) => {
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.setHeader('X-Frame-Options', 'SAMEORIGIN');
 
-  let pathname;
-  try { pathname = new URL(req.url, 'http://x').pathname; } catch { return send(res, 400, 'Bad request'); }
+  let pathname, search;
+  try { ({ pathname, search } = new URL(req.url, 'http://x')); } catch { return send(res, 400, 'Bad request'); }
 
   try {
     if (pathname.startsWith('/api/')) return await handleApi(req, res, pathname);
@@ -359,13 +389,18 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (pathname === '/admin') return send(res, 301, null, { Location: '/admin/' });
-    if (pathname.startsWith('/admin/')) {
-      res.setHeader('Content-Security-Policy', ADMIN_CSP);
-      res.setHeader('Cache-Control', 'no-store');
-    }
+    const isAdmin = pathname.startsWith('/admin/');
+    if (isAdmin) res.setHeader('Content-Security-Policy', ADMIN_CSP);
 
     const file = safeJoin(cfg.publicDir, pathname);
-    const cache = /\.(html)$|\/$/.test(pathname) ? 'no-cache' : 'public, max-age=3600';
+    // Páginas: siempre se revalidan. CSS/JS con ?v= (versión puesta por
+    // versionAssets): la URL cambia con el archivo, así que pueden cachearse mucho.
+    // El panel no se guarda en cachés compartidas.
+    const isPage = /\.(html)$|\/$/.test(pathname);
+    const versioned = /^\?v=[0-9a-f]{10}$/.test(search);
+    const cache = isAdmin
+      ? (isPage ? 'no-store' : versioned ? 'private, max-age=31536000, immutable' : 'private, no-cache')
+      : (isPage ? 'no-cache' : versioned ? 'public, max-age=31536000, immutable' : 'public, max-age=3600');
     if (file && await serveFile(req, res, file, cache)) return;
 
     send(res, 404, '<!DOCTYPE html><meta charset="utf-8"><title>Not found</title><p style="font-family:serif;text-align:center;margin-top:20vh">Page not found · <a href="/">Sara Sío</a></p>',
