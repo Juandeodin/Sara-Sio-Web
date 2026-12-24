@@ -74,8 +74,18 @@ const num = (min, max, def) => (v, path) => {
   return Math.round(Math.min(max, Math.max(min, n)) * 100) / 100;
 };
 
-/** Encuadre de una foto: punto de interés (x, y en %) y zoom (1 = sin zoom). */
-const frame = (x = 50, y = 50) => obj({ x: num(0, 100, x), y: num(0, 100, y), zoom: num(1, 3, 1) });
+/** Número opcional: vacío o ausente = null. */
+const optNum = (min, max) => (v, path) => (v == null || v === '' ? null : num(min, max, null)(v, path));
+
+/**
+ * Encuadre de una foto: punto de interés (x, y en %, común a todas las
+ * pantallas) y zoom (1 = sin zoom). `zoom` es el de ordenador; zoomTablet y
+ * zoomMobile, si existen, sustituyen al anterior en esas pantallas.
+ */
+const frame = (x = 50, y = 50) => obj({
+  x: num(0, 100, x), y: num(0, 100, y), zoom: num(1, 3, 1),
+  zoomTablet: optNum(1, 3), zoomMobile: optNum(1, 3),
+});
 
 /** Texto con valor por defecto si el campo no existe (vacío sí se respeta). */
 const strDef = (max, def) => (v, path) => (v === undefined ? def : str(max)(v, path));

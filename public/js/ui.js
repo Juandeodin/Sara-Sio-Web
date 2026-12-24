@@ -6,7 +6,8 @@ const UI = (() => {
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 
-  /** Encuadre elegido en el panel → variables CSS (--fx, --fy, --zoom). */
+  /** Encuadre elegido en el panel → variables CSS (--fx, --fy, --zoom y,
+   *  si hay zoom propio de tablet o móvil, --zoom-t / --zoom-m). */
   const frameVars = (f) => {
     if (!f || typeof f !== 'object') return {};
     const n = (v, min, max) => (Number.isFinite(+v) ? Math.min(max, Math.max(min, +v)) : null);
@@ -15,6 +16,10 @@ const UI = (() => {
     if (x != null) out['--fx'] = `${x}%`;
     if (y != null) out['--fy'] = `${y}%`;
     if (z != null) out['--zoom'] = String(z);
+    for (const [key, prop] of [['zoomTablet', '--zoom-t'], ['zoomMobile', '--zoom-m']]) {
+      const v = f[key] == null || f[key] === '' ? null : n(f[key], 1, 3);
+      if (v != null) out[prop] = String(v);
+    }
     return out;
   };
   const frameStyle = (f) => Object.entries(frameVars(f)).map(([k, v]) => `${k}:${v}`).join(';');
