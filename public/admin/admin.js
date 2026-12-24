@@ -116,7 +116,7 @@
       fields: [
         { key: 'hero', label: 'Foto de portada', type: 'image', wide: true, help: 'Horizontal, de al menos 2000 px de ancho. Ocupa toda la pantalla al entrar.',
           frame: { key: 'heroFrame', default: { x: 50, y: 25, zoom: 1 }, views: () => [
-            { label: 'Ordenador', ratio: 16 / 9 }, { label: 'Móvil', ratio: 9 / 19, zoom: ['zoomMobile'] },
+            { label: 'Ordenador', ratio: 16 / 9 }, { label: 'Móvil', ratio: 9 / 19, sub: ['mobile'] },
           ] } },
         { key: 'heroLayout', label: 'Textos de la portada', type: 'heroText' },
         { key: 'portrait', label: 'Retrato de la biografía', type: 'image', help: 'Vertical (proporción 4:5).',
@@ -149,8 +149,8 @@
           { key: 'src', label: 'Foto', type: 'image',
             // Proporción de la casilla en la cuadrícula de la web (ver .gallery en css/styles.css)
             frame: { key: 'frame', default: { x: 50, y: 50, zoom: 1 }, views: (g) => (g.orientation === 'landscape'
-              ? [{ label: 'Ordenador', ratio: 2.25 }, { label: 'Tablet', ratio: 1.63, zoom: ['zoomTablet'] }, { label: 'Móvil', ratio: 3 / 2, zoom: ['zoomMobile'] }]
-              : [{ label: 'Ordenador', ratio: 0.54 }, { label: 'Tablet y móvil', ratio: 4 / 5, zoom: ['zoomTablet', 'zoomMobile'] }]) } },
+              ? [{ label: 'Ordenador', ratio: 2.25 }, { label: 'Tablet', ratio: 1.63, sub: ['tablet'] }, { label: 'Móvil', ratio: 3 / 2, sub: ['mobile'] }]
+              : [{ label: 'Ordenador', ratio: 0.54 }, { label: 'Tablet y móvil', ratio: 4 / 5, sub: ['tablet', 'mobile'] }]) } },
           { type: 'row', fields: [
             { key: 'caption', label: 'Pie de foto', type: 'text', placeholder: 'On stage' },
             { key: 'credit', label: 'Fotógrafo/a (crédito)', type: 'text' },
@@ -400,28 +400,44 @@
    * Encuadre de una foto. Bajo la foto se ven miniaturas con la proporción con
    * la que saldrá en la web (ordenador, móvil...); «Ajustar encuadre» abre una
    * ventana con las mismas vistas en grande, donde se arrastra la foto y se
-   * ajusta el zoom. Guarda { x, y, zoom, zoomTablet?, zoomMobile? } en
-   * obj[f.frame.key]: el punto de interés (x, y) es común a todas las vistas y
-   * cada vista tiene su zoom (view.zoom dice qué claves controla; por defecto
-   * 'zoom', el de ordenador). La web lo aplica con object-position /
+   * ajusta el zoom. Cada vista tiene su propio encuadre: se guarda
+   * { x, y, zoom, tablet?: {x, y, zoom}, mobile?: {x, y, zoom} } en
+   * obj[f.frame.key], donde el primer nivel es el de ordenador y view.sub dice
+   * qué encuadre(s) edita cada vista. La web lo aplica con object-position /
    * background-position y transform: scale.
    */
   const clampPct = (v) => Math.min(100, Math.max(0, Math.round(v * 10) / 10));
   const clampZoom = (z) => Math.round(Math.min(3, Math.max(1, z)) * 100) / 100;
-  const zoomKeys = (view) => view.zoom || ['zoom'];
-  const zoomOf = (fr, view) => fr[zoomKeys(view)[0]] ?? fr.zoom ?? 1;
-  /** Encuadre limpio: x, y, zoom y solo los zooms de tablet/móvil que existan. */
+  const FRAME_SUBS = ['tablet', 'mobile'];
+  const viewSubs = (view) => (view && view.sub) || [null]; // null = encuadre de ordenador
+  const normOne = (f) => ({ x: clampPct(f.x ?? 50), y: clampPct(f.y ?? 50), zoom: clampZoom(f.zoom ?? 1) });
+  /** Encuadre limpio: el de ordenador y solo los de tablet/móvil que existan. */
   function normFrame(fr) {
-    const out = { x: clampPct(fr.x), y: clampPct(fr.y), zoom: clampZoom(fr.zoom ?? 1) };
-    for (const k of ['zoomTablet', 'zoomMobile']) if (fr[k] != null) out[k] = clampZoom(fr[k]);
+    const out = normOne(fr);
+    for (const k of FRAME_SUBS) if (fr[k]) out[k] = normOne(fr[k]);
+    return out;
+  }
+  /** Encuadre que se ve en una vista (si no tiene uno propio, el de ordenador). */
+  function viewFrame(fr, view) {
+    const k = viewSubs(view)[0];
+    return normOne(k && fr[k] ? fr[k] : fr);
+  }
+  /** Copia de `fr` con el encuadre de `view` cambiado a `vf`. */
+  function withViewFrame(fr, view, vf) {
+    const out = { ...fr };
+    for (const k of viewSubs(view)) {
+      if (k) out[k] = normOne(vf);
+      else Object.assign(out, normOne(vf));
+    }
     return out;
   }
 
   function setFrameVars(imgs, fr, views) {
     imgs.forEach((im, i) => {
-      im.style.setProperty('--fx', `${fr.x}%`);
-      im.style.setProperty('--fy', `${fr.y}%`);
-      im.style.setProperty('--zoom', String(zoomOf(fr, views[i] || {})));
+      const vf = viewFrame(fr, views[i]);
+      im.style.setProperty('--fx', `${vf.x}%`);
+      im.style.setProperty('--fy', `${vf.y}%`);
+      im.style.setProperty('--zoom', String(vf.zoom));
     });
   }
 
@@ -462,7 +478,7 @@
     function apply() {
       const fr = read();
       setFrameVars(imgs, fr, thumbViews);
-      const pct = (v) => `${Math.round(zoomOf(fr, v) * 100)} %`;
+      const pct = (v) => `${Math.round(viewFrame(fr, v).zoom * 100)} %`;
       info.textContent = thumbViews.length > 1
         ? `Zoom: ${thumbViews.map((v) => `${v.label} ${pct(v)}`).join(' · ')}`
         : `Zoom ${pct(thumbViews[0] || {})}`;
@@ -486,10 +502,17 @@
       const src = obj[f.key];
       if (!src) return;
       const views = cfg.views(obj);
+      // Cada vista empieza con su encuadre (o una copia del de ordenador) y a
+      // partir de ahí es independiente: cambiar una no mueve las demás.
       let draft = normFrame(read());
+      for (const v of views) for (const k of viewSubs(v)) if (k && !draft[k]) draft[k] = viewFrame(draft, v);
       const original = JSON.stringify(draft);
-      let sel = 0; // vista seleccionada: la que cambia la barra de zoom
+      let sel = 0; // vista seleccionada: la que cambian la barra de zoom y las flechas
       const multi = views.length > 1;
+      const cur = (i = sel) => viewFrame(draft, views[i]);
+      /** Cambia solo el encuadre de la vista i (por defecto, la seleccionada). */
+      const setCur = (vf, i = sel) => update(withViewFrame(draft, views[i], { ...cur(i), ...vf }));
+      const setZoom = (z, i = sel) => setCur({ zoom: z }, i);
 
       const zoom = h('input', { type: 'range', min: 1, max: 3, step: 0.01, 'aria-label': 'Zoom',
         oninput: (e) => setZoom(Number(e.target.value)) });
@@ -501,18 +524,19 @@
           h('h2', {}, `Encuadre · ${f.label}`),
           h('button', { type: 'button', class: 'icon-btn', title: 'Cerrar sin aplicar', 'aria-label': 'Cerrar sin aplicar', onclick: () => close(false) }, '×')),
         h('p', { class: 'field__help' }, multi
-          ? 'Arrastra la foto para elegir qué parte se ve (el punto elegido es el mismo en todas las pantallas; también con las flechas del teclado, y con Mayús va más rápido). El zoom es propio de cada pantalla: pulsa una vista para seleccionarla y usa la rueda del ratón o la barra.'
+          ? 'Cada pantalla tiene su propio encuadre: arrastra la foto dentro de una vista para elegir qué parte se ve en esa pantalla, y usa la rueda del ratón o la barra para el zoom de la vista seleccionada (resaltada). También con las flechas del teclado; con Mayús va más rápido.'
           : 'Arrastra la foto para elegir qué parte se ve (o usa las flechas del teclado; con Mayús va más rápido). Con la rueda del ratón o la barra puedes hacer zoom.'),
         stage,
         h('div', { class: 'framer-modal__foot' },
           h('div', { class: 'framer__zoom', role: 'group', 'aria-label': 'Zoom' }, zoomLabel,
-            h('button', { type: 'button', class: 'icon-btn', title: 'Alejar', onclick: () => setZoom(zoomOf(draft, views[sel]) - 0.1) }, '−'),
+            h('button', { type: 'button', class: 'icon-btn', title: 'Alejar', onclick: () => setZoom(cur().zoom - 0.1) }, '−'),
             zoom,
-            h('button', { type: 'button', class: 'icon-btn', title: 'Acercar', onclick: () => setZoom(zoomOf(draft, views[sel]) + 0.1) }, '+'),
+            h('button', { type: 'button', class: 'icon-btn', title: 'Acercar', onclick: () => setZoom(cur().zoom + 0.1) }, '+'),
             zoomOut),
-          multi && h('button', { type: 'button', class: 'btn btn--small', title: 'Pone el zoom de la vista seleccionada en todas',
-            onclick: () => { const z = zoomOf(draft, views[sel]); views.forEach((_, i) => setZoom(z, i)); } }, 'Mismo zoom en todas'),
-          h('button', { type: 'button', class: 'btn btn--small', onclick: () => update({ ...cfg.default }) }, 'Restablecer'),
+          multi && h('button', { type: 'button', class: 'btn btn--small', title: 'Copia el encuadre de la vista seleccionada a las demás',
+            onclick: () => { const vf = cur(); views.forEach((_, i) => setCur(vf, i)); } }, 'Copiar a las demás'),
+          h('button', { type: 'button', class: 'btn btn--small', title: 'Vuelve a centrar la vista seleccionada, sin zoom',
+            onclick: () => setCur(normOne(cfg.default)) }, multi ? 'Restablecer vista' : 'Restablecer'),
           h('div', { class: 'framer-modal__actions' },
             h('button', { type: 'button', class: 'btn', onclick: () => close(false) }, 'Cancelar'),
             h('button', { type: 'button', class: 'btn btn--primary', onclick: () => close(true) }, 'Aplicar'))));
@@ -521,15 +545,9 @@
       function update(fr) {
         draft = normFrame(fr);
         setFrameVars(big.imgs, draft, views);
-        const z = zoomOf(draft, views[sel]);
+        const z = cur().zoom;
         zoom.value = String(z);
         zoomOut.textContent = `${Math.round(z * 100)} %`;
-      }
-      /** Cambia solo el zoom de la vista i (por defecto, la seleccionada). */
-      function setZoom(z, i = sel) {
-        const fr = { ...draft };
-        for (const k of zoomKeys(views[i])) fr[k] = z;
-        update(fr);
       }
       function select(i) {
         sel = i;
@@ -559,19 +577,19 @@
           frameEl.setPointerCapture(e.pointerId);
           const r = frameEl.getBoundingClientRect();
           const cover = Math.max(r.width / im.naturalWidth, r.height / im.naturalHeight);
-          const z = zoomOf(draft, views[i]);
+          const z = cur(i).zoom;
           // Cuántos px se desplaza la foto al pasar el punto de 0 % a 100 %
-          start = { px: e.clientX, py: e.clientY, fr: { ...draft },
+          start = { px: e.clientX, py: e.clientY, fr: cur(i),
             spanX: z * im.naturalWidth * cover - r.width,
             spanY: z * im.naturalHeight * cover - r.height };
           frameEl.classList.add('is-dragging');
         });
         frameEl.addEventListener('pointermove', (e) => {
           if (!start) return;
-          const fr = { ...draft };
-          if (start.spanX > 0.5) fr.x = start.fr.x - ((e.clientX - start.px) / start.spanX) * 100;
-          if (start.spanY > 0.5) fr.y = start.fr.y - ((e.clientY - start.py) / start.spanY) * 100;
-          update(fr);
+          const vf = {};
+          if (start.spanX > 0.5) vf.x = start.fr.x - ((e.clientX - start.px) / start.spanX) * 100;
+          if (start.spanY > 0.5) vf.y = start.fr.y - ((e.clientY - start.py) / start.spanY) * 100;
+          setCur(vf, i);
         });
         const end = () => { start = null; frameEl.classList.remove('is-dragging'); };
         frameEl.addEventListener('pointerup', end);
@@ -579,13 +597,13 @@
         frameEl.addEventListener('wheel', (e) => {
           e.preventDefault();
           if (sel !== i) select(i);
-          setZoom(zoomOf(draft, views[i]) * (e.deltaY < 0 ? 1.06 : 1 / 1.06), i);
+          setZoom(cur(i).zoom * (e.deltaY < 0 ? 1.06 : 1 / 1.06), i);
         }, { passive: false });
         frameEl.addEventListener('keydown', (e) => {
           const step = e.shiftKey ? 10 : 2;
           const d = { ArrowLeft: [step, 0], ArrowRight: [-step, 0], ArrowUp: [0, step], ArrowDown: [0, -step] }[e.key];
-          if (d) { e.preventDefault(); update({ ...draft, x: draft.x + d[0], y: draft.y + d[1] }); }
-          if (e.key === '+' || e.key === '-') { e.preventDefault(); setZoom(zoomOf(draft, views[i]) + (e.key === '+' ? 0.1 : -0.1), i); }
+          if (d) { e.preventDefault(); const c = cur(i); setCur({ x: c.x + d[0], y: c.y + d[1] }, i); }
+          if (e.key === '+' || e.key === '-') { e.preventDefault(); setZoom(cur(i).zoom + (e.key === '+' ? 0.1 : -0.1), i); }
         });
       }
 
@@ -703,9 +721,10 @@
         if (src) { const probe = new Image(); probe.onload = () => setBg(`url("${encodeURI(src)}")`); probe.src = src; }
       }
       for (const v of views) {
-        v.media.style.setProperty('--fx', `${fr.x}%`);
-        v.media.style.setProperty('--fy', `${fr.y}%`);
-        v.media.style.setProperty('--zoom', String(v.scr.key === 'mobile' ? (fr.zoomMobile ?? fr.zoom) : fr.zoom));
+        const vf = v.scr.key === 'mobile' && fr.mobile ? { ...fr, ...fr.mobile } : fr;
+        v.media.style.setProperty('--fx', `${vf.x}%`);
+        v.media.style.setProperty('--fy', `${vf.y}%`);
+        v.media.style.setProperty('--zoom', String(vf.zoom));
         const pos = L[v.scr.key];
         v.hero.style.setProperty('--px', String(pos.x / 100));
         v.hero.style.setProperty('--py', String(pos.y / 100));

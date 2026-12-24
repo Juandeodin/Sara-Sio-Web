@@ -104,13 +104,14 @@ Detalles:
 - **Encuadre**: bajo la foto de portada, el retrato y cada foto de la galería aparecen
   miniaturas con la forma con la que se verá la foto en la web (ordenador, móvil…).
   «Ajustar encuadre» (o pulsar una miniatura) abre una ventana con las vistas en grande:
-  se arrastra la foto para elegir qué parte se ve (ese punto es común a todas las
-  pantallas) y se ajusta el zoom (hasta 300 %) con la barra o la rueda del ratón. El zoom
-  es propio de cada pantalla: se aplica a la vista seleccionada (resaltada en dorado);
-  «Mismo zoom en todas» lo copia al resto. «Aplicar» lo confirma; «Cancelar» o Esc lo
-  descartan. Se guarda como `{ x, y, zoom, zoomTablet, zoomMobile }` en `heroFrame`,
-  `portraitFrame` y en el campo `frame` de cada foto (`zoom` es el de ordenador; los otros
-  dos, si faltan, usan ese). Al subir una foto nueva el encuadre vuelve al centro.
+  cada pantalla tiene su propio encuadre: se arrastra la foto dentro de una vista para
+  elegir qué parte se ve en esa pantalla y se ajusta su zoom (hasta 300 %) con la barra o
+  la rueda del ratón; la vista seleccionada se resalta en dorado. «Copiar a las demás»
+  pone el encuadre de la vista seleccionada en el resto. «Aplicar» lo confirma; «Cancelar»
+  o Esc lo descartan. Se guarda como `{ x, y, zoom, tablet, mobile }` en `heroFrame`,
+  `portraitFrame` y en el campo `frame` de cada foto: el primer nivel es el de ordenador, y
+  `tablet` / `mobile` (`{ x, y, zoom }`), si faltan, usan ese. Al subir una foto nueva el
+  encuadre vuelve al centro.
 - **Textos de la portada**: se editan el nombre, la voz (p. ej. «Soprano») y la frase;
   un texto vacío no aparece. Se eligen la alineación (izquierda, centro, derecha) y el
   tamaño de cada texto, y su posición arrastrándolos sobre dos vistas a escala de la

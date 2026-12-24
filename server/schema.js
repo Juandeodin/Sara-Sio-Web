@@ -74,18 +74,20 @@ const num = (min, max, def) => (v, path) => {
   return Math.round(Math.min(max, Math.max(min, n)) * 100) / 100;
 };
 
-/** Número opcional: vacío o ausente = null. */
-const optNum = (min, max) => (v, path) => (v == null || v === '' ? null : num(min, max, null)(v, path));
-
 /**
- * Encuadre de una foto: punto de interés (x, y en %, común a todas las
- * pantallas) y zoom (1 = sin zoom). `zoom` es el de ordenador; zoomTablet y
- * zoomMobile, si existen, sustituyen al anterior en esas pantallas.
+ * Encuadre de una foto: punto de interés (x, y en %) y zoom (1 = sin zoom).
+ * Los valores de primer nivel son los de ordenador; `tablet` y `mobile`, si
+ * existen, son el encuadre propio de esas pantallas (si faltan, se usa el de
+ * ordenador).
  */
-const frame = (x = 50, y = 50) => obj({
-  x: num(0, 100, x), y: num(0, 100, y), zoom: num(1, 3, 1),
-  zoomTablet: optNum(1, 3), zoomMobile: optNum(1, 3),
-});
+const frameOf = (x, y) => obj({ x: num(0, 100, x), y: num(0, 100, y), zoom: num(1, 3, 1) });
+const optFrame = (x, y) => (v, path) => (v == null ? null : frameOf(x, y)(v, path));
+const frame = (x = 50, y = 50) => (v, path) => {
+  const out = frameOf(x, y)(v, path);
+  out.tablet = optFrame(x, y)(v && v.tablet, `${path}.tablet`);
+  out.mobile = optFrame(x, y)(v && v.mobile, `${path}.mobile`);
+  return out;
+};
 
 /** Texto con valor por defecto si el campo no existe (vacío sí se respeta). */
 const strDef = (max, def) => (v, path) => (v === undefined ? def : str(max)(v, path));

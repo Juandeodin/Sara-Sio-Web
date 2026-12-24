@@ -6,19 +6,19 @@ const UI = (() => {
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 
-  /** Encuadre elegido en el panel → variables CSS (--fx, --fy, --zoom y,
-   *  si hay zoom propio de tablet o móvil, --zoom-t / --zoom-m). */
+  /** Encuadre elegido en el panel → variables CSS: --fx, --fy, --zoom (ordenador)
+   *  y, si la foto tiene encuadre propio de tablet o móvil, las mismas con
+   *  sufijo -t / -m. El CSS elige cuáles usar según el ancho de pantalla. */
   const frameVars = (f) => {
     if (!f || typeof f !== 'object') return {};
-    const n = (v, min, max) => (Number.isFinite(+v) ? Math.min(max, Math.max(min, +v)) : null);
+    const n = (v, min, max) => (v != null && v !== '' && Number.isFinite(+v) ? Math.min(max, Math.max(min, +v)) : null);
     const out = {};
-    const x = n(f.x, 0, 100), y = n(f.y, 0, 100), z = n(f.zoom, 1, 3);
-    if (x != null) out['--fx'] = `${x}%`;
-    if (y != null) out['--fy'] = `${y}%`;
-    if (z != null) out['--zoom'] = String(z);
-    for (const [key, prop] of [['zoomTablet', '--zoom-t'], ['zoomMobile', '--zoom-m']]) {
-      const v = f[key] == null || f[key] === '' ? null : n(f[key], 1, 3);
-      if (v != null) out[prop] = String(v);
+    for (const [fr, sfx] of [[f, ''], [f.tablet, '-t'], [f.mobile, '-m']]) {
+      if (!fr || typeof fr !== 'object') continue;
+      const x = n(fr.x, 0, 100), y = n(fr.y, 0, 100), z = n(fr.zoom, 1, 3);
+      if (x != null) out[`--fx${sfx}`] = `${x}%`;
+      if (y != null) out[`--fy${sfx}`] = `${y}%`;
+      if (z != null) out[`--zoom${sfx}`] = String(z);
     }
     return out;
   };
