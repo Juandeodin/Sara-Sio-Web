@@ -75,13 +75,14 @@
     // Contacto
     const c = p.contact || {};
     const blocks = [];
-    if (c.management) blocks.push(`
+    const m = c.management || {};
+    if ([m.name, m.agent, m.email, m.phone].some(v => v?.trim())) blocks.push(`
       <div class="contact__block">
         <h3 class="subtitle">Management</h3>
-        <p>${esc(c.management.name)}</p>
-        ${c.management.agent ? `<p>${esc(c.management.agent)}</p>` : ''}
-        ${c.management.email ? `<p><a href="mailto:${esc(c.management.email)}">${esc(c.management.email)}</a></p>` : ''}
-        ${c.management.phone ? `<p><a href="tel:${esc(c.management.phone.replace(/\s/g, ''))}">${esc(c.management.phone)}</a></p>` : ''}
+        ${m.name ? `<p>${esc(m.name)}</p>` : ''}
+        ${m.agent ? `<p>${esc(m.agent)}</p>` : ''}
+        ${m.email ? `<p><a href="mailto:${esc(m.email)}">${esc(m.email)}</a></p>` : ''}
+        ${m.phone ? `<p><a href="tel:${esc(m.phone.replace(/\s/g, ''))}">${esc(m.phone)}</a></p>` : ''}
       </div>`);
     if (c.email) blocks.push(`
       <div class="contact__block">
