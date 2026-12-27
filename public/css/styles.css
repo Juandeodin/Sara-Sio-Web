@@ -19,7 +19,7 @@
 
   --wrap: 1180px;
   --pad: clamp(1.25rem, 4vw, 3rem);
-  --section: clamp(5rem, 11vw, 9rem);
+  --section: clamp(3.5rem, 8.5vw, 7rem);
   --ease: cubic-bezier(.2, .7, .2, 1);
 }
 
