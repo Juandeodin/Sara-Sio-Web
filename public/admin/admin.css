@@ -85,6 +85,8 @@ h1, h2, h3 { margin: 0; font-weight: 400; }
 /* Campos */
 .field { display: grid; gap: .35rem; margin-bottom: 1.3rem; }
 .field > label, .field__label { font-size: .82rem; font-weight: 600; letter-spacing: .02em; }
+.field > .field__check { display: flex; align-items: center; gap: .5rem; width: fit-content; cursor: pointer; }
+.field__check input { width: 1rem; height: 1rem; margin: 0; accent-color: var(--gold); }
 .field__help { font-size: .8rem; color: var(--muted); margin: 0; }
 .field input[type="text"], .field input[type="email"], .field input[type="url"], .field input[type="date"],
 .field input[type="time"], .field input[type="number"], .field input[type="password"], .field textarea, .field select {

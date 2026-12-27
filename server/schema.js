@@ -46,6 +46,13 @@ const email = () => (v, path) => {
   return s;
 };
 
+/** Sí/no; si falta, no. */
+const bool = () => (v, path) => {
+  if (v == null) return false;
+  if (typeof v !== 'boolean') fail(path, 'debe ser verdadero o falso');
+  return v;
+};
+
 /** Ruta a un archivo propio: /media/... (subido) o assets/... (incluido en la web). */
 const media = () => (v, path) => {
   const s = str(300)(v, path);
@@ -175,6 +182,8 @@ const schemas = {
     venue: str(200),
     city: str(120),
     details: str(600),
+    free: bool(), // entrada gratuita: muestra «Free»
+    unlimited: bool(), // sin límite de aforo: muestra «Unlimited capacity»
     tickets: url(),
   }), 1000),
 

@@ -46,6 +46,8 @@ const UI = (() => {
     const month = fmt(c.date, { month: 'short' }).replace('.', '');
     const year = d.getFullYear();
     const weekday = fmt(c.date, { weekday: 'long' });
+    const free = c.free === true ? '<span class="event__free">Free</span>' : '';
+    const unlimited = c.unlimited === true ? '<span class="event__capacity">Unlimited capacity</span>' : '';
     const tickets = c.tickets
       ? `<a class="btn btn--small" href="${esc(safeUrl(c.tickets))}" target="_blank" rel="noopener">Tickets</a>`
       : '';
@@ -66,7 +68,7 @@ const UI = (() => {
           <p class="event__city">${esc(c.city)}</p>
           <p class="event__time">${esc(weekday)}${c.time ? ' · ' + esc(c.time) : ''}</p>
         </div>
-        <div class="event__cta">${tickets}</div>
+        <div class="event__cta">${free}${unlimited}${tickets}</div>
       </li>`;
   }
 

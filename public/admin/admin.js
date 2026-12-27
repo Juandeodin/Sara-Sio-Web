@@ -200,7 +200,7 @@
       intro: 'Las actuaciones se ordenan solas por fecha al guardar y pasan a «Past» cuando la fecha ya ha pasado.',
       list: {
         addLabel: 'Añadir actuación', addAt: 'start',
-        newItem: () => ({ date: todayIso(), time: '19:30', title: '', composer: '', role: '', venue: '', city: '', details: '', tickets: '' }),
+        newItem: () => ({ date: todayIso(), time: '19:30', title: '', composer: '', role: '', venue: '', city: '', details: '', free: false, unlimited: false, tickets: '' }),
         summary: (c) => [`${fmtDate(c.date)} · ${c.title || 'Sin título'}`, [c.venue, c.city].filter(Boolean).join(', ')],
         badge: (c) => (c.date >= todayIso() ? ['Próxima', 'badge badge--next'] : ['Pasada', 'badge']),
         fields: [
@@ -218,6 +218,10 @@
             { key: 'city', label: 'Ciudad', type: 'text' },
           ] },
           { key: 'details', label: 'Detalles', type: 'textarea', rows: 2, placeholder: 'Conductor, director, orchestra…' },
+          { type: 'row', fields: [
+            { key: 'free', label: 'Concierto gratuito', type: 'checkbox', help: 'Muestra «Free» en la agenda. Si hay enlace de entradas, el botón «Tickets» también aparece.' },
+            { key: 'unlimited', label: 'Sin límite de aforo', type: 'checkbox', help: 'Muestra «Unlimited capacity» en la agenda.' },
+          ] },
           { key: 'tickets', label: 'Enlace de entradas', type: 'url', placeholder: 'https://…' },
         ],
       },
@@ -353,6 +357,11 @@
           id, type: 'number', value: obj[f.key] ?? f.default, min: f.min, max: f.max, step: 1, inputmode: 'numeric',
           oninput: (e) => set(e.target.value === '' ? f.default : Number(e.target.value)),
         }));
+      case 'checkbox':
+        return h('div', { class: 'field' },
+          h('label', { class: 'field__check', for: id },
+            h('input', { id, type: 'checkbox', checked: obj[f.key] === true, onchange: (e) => set(e.target.checked) }), f.label),
+          f.help && h('p', { class: 'field__help' }, f.help));
       case 'textarea':
         return wrap(f, id, h('textarea', { id, rows: f.rows || 4, placeholder: f.placeholder, value: obj[f.key] ?? '', oninput: (e) => set(e.target.value) }));
       case 'select':
@@ -1075,7 +1084,7 @@
   /* Guardar / descartar                                           */
   /* ------------------------------------------------------------ */
   const FILE_NAMES = { profile: 'Perfil', concerts: 'Agenda', videos: 'Vídeos', gallery: 'Galería' };
-  const FIELD_NAMES = { date: 'fecha', time: 'hora', tickets: 'enlace de entradas', url: 'enlace', email: 'email', src: 'foto', youtubeId: 'vídeo', hero: 'foto de portada', portrait: 'retrato', pressKit: 'dossier', heroFrame: 'encuadre de portada', heroName: 'nombre de portada', heroVoice: 'voz de portada', heroLayout: 'textos de portada', tagline: 'frase de portada', portraitFrame: 'encuadre del retrato', bioTitle: 'título de la biografía', title: 'título', eyebrow: 'texto pequeño', galleryLimit: 'fotos visibles', frame: 'encuadre', zoom: 'zoom' };
+  const FIELD_NAMES = { date: 'fecha', time: 'hora', free: 'concierto gratuito', unlimited: 'sin límite de aforo', tickets: 'enlace de entradas', url: 'enlace', email: 'email', src: 'foto', youtubeId: 'vídeo', hero: 'foto de portada', portrait: 'retrato', pressKit: 'dossier', heroFrame: 'encuadre de portada', heroName: 'nombre de portada', heroVoice: 'voz de portada', heroLayout: 'textos de portada', tagline: 'frase de portada', portraitFrame: 'encuadre del retrato', bioTitle: 'título de la biografía', title: 'título', eyebrow: 'texto pequeño', galleryLimit: 'fotos visibles', frame: 'encuadre', zoom: 'zoom' };
 
   /** Convierte "concerts[2].date: fecha no válida" en algo legible. */
   function friendlyError(msg) {

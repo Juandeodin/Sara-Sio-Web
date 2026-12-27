@@ -274,6 +274,9 @@ p { margin: 0 0 1em; }
 .event__venue { font-weight: 400; }
 .event__city, .event__time { font-size: .88rem; opacity: .7; }
 .event__time::first-letter { text-transform: uppercase; }
+.event__cta { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; }
+.event__free { font-size: .8rem; font-weight: 500; letter-spacing: .24em; text-transform: uppercase; color: var(--gold-light); }
+.event__capacity { font-size: .82rem; opacity: .7; }
 .empty { padding: 2.5rem 0; font-family: var(--serif); font-style: italic; font-size: 1.3rem; opacity: .7; list-style: none; }
 
 /* Agenda en fondo claro (página propia) */
@@ -281,7 +284,7 @@ p { margin: 0 0 1em; }
 .page__main { padding-top: calc(var(--section) + 40px); min-height: 80vh; }
 .events--page { border-top-color: var(--line); }
 .events--page .event { border-bottom-color: var(--line); }
-.events--page .event__month, .events--page .event__role { color: var(--gold); }
+.events--page .event__month, .events--page .event__role, .events--page .event__free { color: var(--gold); }
 
 @media (max-width: 860px) {
   .event { grid-template-columns: 80px minmax(0,1fr); gap: .6rem 1.4rem; align-items: start; }
