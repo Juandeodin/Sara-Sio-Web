@@ -124,6 +124,9 @@ Detalles:
   calendar, contact, calendarPage }`, cada uno `{ eyebrow, title, eyebrowSize, titleSize }`,
   tamaños de 0.5 a 2.5); el título de la biografía sigue en `bioTitle`. Si faltan, se usan
   los textos originales. No cambian los nombres del menú.
+- **«View more» de la galería**: en la sección Galería se elige cuántas fotos se ven antes
+  del botón «View more» (por defecto 8; 0 = todas, sin botón). Se guarda en `galleryLimit`,
+  en `profile.json`. Al ampliar una foto se puede pasar por todas, también las ocultas.
 - Los cambios no se publican hasta pulsar **Guardar cambios** (o Ctrl+S). Si se cierra
   la pestaña con cambios pendientes, el navegador avisa.
 - Cada guardado crea una copia de seguridad en `data/backups/` (se conservan las 30

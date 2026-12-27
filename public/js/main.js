@@ -134,15 +134,40 @@
 
   /* ---------- Galería + lightbox ---------- */
   const galleryEl = $('[data-list="gallery"]');
+  const GALLERY_LIMIT = 8; // si el perfil no indica otro número
   let photos = [];
-  DataStore.get('gallery').then(list => {
+  Promise.all([
+    DataStore.get('gallery'),
+    DataStore.get('profile').catch(() => ({})), // sin perfil, la galería se muestra igual
+  ]).then(([list, profile]) => {
     photos = list;
     galleryEl.innerHTML = list.map((ph, i) => `
       <button class="gallery__item ${ph.orientation === 'landscape' ? 'is-wide' : ''}" data-index="${i}" aria-label="Enlarge photo: ${esc(ph.caption || '')}">
         ${img(ph.src, ph.caption, '', ph.frame)}
       </button>`).join('');
     $$('.gallery__item', galleryEl).forEach(b => b.addEventListener('click', () => openLightbox(+b.dataset.index)));
+    setupViewMore(profile.galleryLimit ?? GALLERY_LIMIT);
   }).catch(err => errorState(galleryEl, err));
+
+  // «View more»: a partir de `limit` fotos, el resto queda oculto (0 = se ven todas)
+  function setupViewMore(limit) {
+    const extra = limit > 0 ? $$('.gallery__item', galleryEl).slice(limit) : [];
+    if (!extra.length) return;
+    const more = $('.gallery__more');
+    const toggle = open => {
+      extra.forEach(el => (el.hidden = !open));
+      more.setAttribute('aria-expanded', String(open));
+      more.textContent = open ? 'View less' : 'View more';
+    };
+    toggle(false);
+    $('.gallery__foot').hidden = false;
+    more.addEventListener('click', () => {
+      const open = more.getAttribute('aria-expanded') !== 'true';
+      toggle(open);
+      // Al plegar, la página se acorta: se mantiene el botón a la vista
+      if (!open) more.scrollIntoView({ block: 'center', behavior: 'instant' });
+    });
+  }
 
   const lb = $('.lightbox');
   let current = 0;

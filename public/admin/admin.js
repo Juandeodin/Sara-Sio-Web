@@ -151,6 +151,11 @@
     {
       id: 'gallery', label: 'Galería', file: 'gallery', root: true,
       intro: 'Sube varias fotos a la vez y ordénalas con las flechas. El crédito del fotógrafo aparece al ampliar la foto.',
+      // Ajustes de la sección que se guardan en otro archivo; salen encima de la lista
+      settings: { file: 'profile', fields: [
+        { key: 'galleryLimit', label: 'Fotos visibles antes de «View more»', type: 'number', min: 0, max: 500, default: 8,
+          help: 'Si hay más fotos, el resto aparece al pulsar «View more». Pon 0 para mostrarlas todas siempre.' },
+      ] },
       list: {
         addLabel: 'Añadir una foto', bulkUpload: true, addAt: 'start',
         newItem: () => ({ src: '', frame: { x: 50, y: 50, zoom: 1 }, caption: '', credit: '', orientation: 'portrait' }),
@@ -292,7 +297,7 @@
     $('#savebar').hidden = state.dirty.size === 0;
     document.querySelectorAll('.tab').forEach((b) => {
       const t = TABS.find((x) => x.id === b.dataset.tab);
-      b.querySelector('.tab__dot').hidden = !(t.file && state.dirty.has(t.file));
+      b.querySelector('.tab__dot').hidden = !(state.dirty.has(t.file) || (t.settings && state.dirty.has(t.settings.file)));
     });
   }
 
@@ -343,6 +348,11 @@
         });
         return wrap(f, id, [input, listId && h('datalist', { id: listId }, f.suggestions.map((s) => h('option', { value: s })))]);
       }
+      case 'number':
+        return wrap(f, id, h('input', {
+          id, type: 'number', value: obj[f.key] ?? f.default, min: f.min, max: f.max, step: 1, inputmode: 'numeric',
+          oninput: (e) => set(e.target.value === '' ? f.default : Number(e.target.value)),
+        }));
       case 'textarea':
         return wrap(f, id, h('textarea', { id, rows: f.rows || 4, placeholder: f.placeholder, value: obj[f.key] ?? '', oninput: (e) => set(e.target.value) }));
       case 'select':
@@ -1033,7 +1043,9 @@
     const notify = () => markDirty(tab.file);
     const data = state.data[tab.file];
     body.replaceChildren(tab.root
-      ? listField(tab.list, data, notify)
+      ? h('div', {},
+        tab.settings && tab.settings.fields.map((f) => renderField(f, state.data[tab.settings.file], () => markDirty(tab.settings.file))),
+        listField(tab.list, data, notify))
       : h('div', {}, tab.fields.map((f) => renderField(f, data, notify))));
     window.scrollTo(0, 0);
   }
@@ -1063,7 +1075,7 @@
   /* Guardar / descartar                                           */
   /* ------------------------------------------------------------ */
   const FILE_NAMES = { profile: 'Perfil', concerts: 'Agenda', videos: 'Vídeos', gallery: 'Galería' };
-  const FIELD_NAMES = { date: 'fecha', time: 'hora', tickets: 'enlace de entradas', url: 'enlace', email: 'email', src: 'foto', youtubeId: 'vídeo', hero: 'foto de portada', portrait: 'retrato', pressKit: 'dossier', heroFrame: 'encuadre de portada', heroName: 'nombre de portada', heroVoice: 'voz de portada', heroLayout: 'textos de portada', tagline: 'frase de portada', portraitFrame: 'encuadre del retrato', bioTitle: 'título de la biografía', title: 'título', eyebrow: 'texto pequeño', frame: 'encuadre', zoom: 'zoom' };
+  const FIELD_NAMES = { date: 'fecha', time: 'hora', tickets: 'enlace de entradas', url: 'enlace', email: 'email', src: 'foto', youtubeId: 'vídeo', hero: 'foto de portada', portrait: 'retrato', pressKit: 'dossier', heroFrame: 'encuadre de portada', heroName: 'nombre de portada', heroVoice: 'voz de portada', heroLayout: 'textos de portada', tagline: 'frase de portada', portraitFrame: 'encuadre del retrato', bioTitle: 'título de la biografía', title: 'título', eyebrow: 'texto pequeño', galleryLimit: 'fotos visibles', frame: 'encuadre', zoom: 'zoom' };
 
   /** Convierte "concerts[2].date: fecha no válida" en algo legible. */
   function friendlyError(msg) {

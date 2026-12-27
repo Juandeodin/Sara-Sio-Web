@@ -74,6 +74,9 @@ const num = (min, max, def) => (v, path) => {
   return Math.round(Math.min(max, Math.max(min, n)) * 100) / 100;
 };
 
+/** Número entero acotado; vacío = valor por defecto. */
+const int = (min, max, def) => (v, path) => Math.round(num(min, max, def)(v, path));
+
 /**
  * Encuadre de una foto: punto de interés (x, y en %) y zoom (1 = sin zoom).
  * Los valores de primer nivel son los de ordenador; `tablet` y `mobile`, si
@@ -145,6 +148,7 @@ const schemas = {
       contact: heading('Contact', 'Get in touch'),
       calendarPage: heading('Calendar', 'Concerts & productions'),
     }),
+    galleryLimit: int(0, 500, 8), // fotos visibles antes de «View more» (0 = todas)
     hero: media(),
     heroFrame: frame(50, 25),
     portrait: media(),

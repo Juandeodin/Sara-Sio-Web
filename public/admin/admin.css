@@ -87,7 +87,7 @@ h1, h2, h3 { margin: 0; font-weight: 400; }
 .field > label, .field__label { font-size: .82rem; font-weight: 600; letter-spacing: .02em; }
 .field__help { font-size: .8rem; color: var(--muted); margin: 0; }
 .field input[type="text"], .field input[type="email"], .field input[type="url"], .field input[type="date"],
-.field input[type="time"], .field input[type="password"], .field textarea, .field select {
+.field input[type="time"], .field input[type="number"], .field input[type="password"], .field textarea, .field select {
   width: 100%; padding: .6rem .75rem; border: 1px solid var(--line); border-radius: var(--radius); background: #fff;
 }
 .field textarea { resize: vertical; min-height: 5rem; line-height: 1.55; }
