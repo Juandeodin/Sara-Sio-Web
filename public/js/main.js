@@ -45,6 +45,7 @@
     setHero(p.hero || 'assets/img/hero.jpg', p.heroFrame);
     setHeroText(p);
     UI.applySectionTitles(p);
+    UI.applySpacing(p);
     $('[data-field="portrait"]').innerHTML = img(p.portrait, 'Portrait of Sara Sío', '', p.portraitFrame);
 
     const body = $('[data-field="bio"]');

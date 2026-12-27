@@ -137,9 +137,16 @@
       ],
     },
     {
-      id: 'titles', label: 'Títulos', file: 'profile',
-      intro: 'Los títulos de cada sección de la web: cambia el texto y el tamaño. Para quitar uno, deja su texto vacío.',
+      id: 'titles', label: 'Títulos y espacios', file: 'profile',
+      intro: 'Los títulos de cada sección de la web: cambia el texto y el tamaño. Para quitar uno, deja su texto vacío. También puedes ajustar el espacio entre secciones.',
       fields: [
+        { key: 'sectionSpacing', label: 'Espacio entre secciones', type: 'group', fields: [
+          { type: 'row', fields: [
+            { key: 'mobile', label: 'Móvil (px)', type: 'number', min: 0, max: 240, default: 28, help: 'De 0 a 240. Original: 28.' },
+            { key: 'desktop', label: 'Ordenador (px)', type: 'number', min: 0, max: 240, default: 68, help: 'De 0 a 240. Original: 68. En tablet se usa un valor intermedio.' },
+          ] },
+          { type: 'note', text: 'Es el margen que se deja encima del título de cada sección y también al final de ella. Menos píxeles = secciones más juntas.' },
+        ] },
         { key: 'biography', label: 'Biografía', type: 'heading', titleKey: 'bioTitle', default: { eyebrow: 'Biography' } },
         { key: 'gallery', label: 'Galería', type: 'heading', default: { eyebrow: 'Gallery', title: 'Photographs' } },
         { key: 'videos', label: 'Vídeos', type: 'heading', default: { eyebrow: 'Videos', title: 'Watch & listen' } },
@@ -352,6 +359,8 @@
         });
         return wrap(f, id, [input, listId && h('datalist', { id: listId }, f.suggestions.map((s) => h('option', { value: s })))]);
       }
+      case 'note':
+        return h('p', { class: 'field__help field__note' }, f.text);
       case 'number':
         return wrap(f, id, h('input', {
           id, type: 'number', value: obj[f.key] ?? f.default, min: f.min, max: f.max, step: 1, inputmode: 'numeric',

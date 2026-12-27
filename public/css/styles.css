@@ -19,7 +19,15 @@
 
   --wrap: 1180px;
   --pad: clamp(1.25rem, 4vw, 3rem);
-  --section: clamp(1.75rem, 5vw, 4.25rem);
+  /* Espacio arriba y abajo de cada sección, en px (editable en el panel):
+     --section-m hasta 560 px de ancho, --section-d desde 1360 px, gradual entre medias */
+  --section-m: 28;
+  --section-d: 68;
+  --section: clamp(
+    min(var(--section-m), var(--section-d)) * 1px,
+    var(--section-m) * 1px + (var(--section-d) - var(--section-m)) * (100vw - 560px) / 800,
+    max(var(--section-m), var(--section-d)) * 1px
+  );
   --ease: cubic-bezier(.2, .7, .2, 1);
 }
 
@@ -281,7 +289,7 @@ p { margin: 0 0 1em; }
 
 /* Agenda en fondo claro (página propia) */
 .page { background: var(--paper); }
-.page__main { padding-top: calc(var(--section) + 40px); min-height: 80vh; }
+.page__main { padding-top: calc(var(--section) + 90px); min-height: 80vh; }
 .events--page { border-top-color: var(--line); }
 .events--page .event { border-bottom-color: var(--line); }
 .events--page .event__month, .events--page .event__role, .events--page .event__free { color: var(--gold); }

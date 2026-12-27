@@ -155,6 +155,8 @@ const schemas = {
       contact: heading('Contact', 'Get in touch'),
       calendarPage: heading('Calendar', 'Concerts & productions'),
     }),
+    // Espacio arriba y abajo de cada sección, en px
+    sectionSpacing: obj({ mobile: int(0, 240, 28), desktop: int(0, 240, 68) }),
     galleryLimit: int(0, 500, 8), // fotos visibles antes de «View more» (0 = todas)
     hero: media(),
     heroFrame: frame(50, 25),

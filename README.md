@@ -124,6 +124,9 @@ Detalles:
   calendar, contact, calendarPage }`, cada uno `{ eyebrow, title, eyebrowSize, titleSize }`,
   tamaños de 0.5 a 2.5); el título de la biografía sigue en `bioTitle`. Si faltan, se usan
   los textos originales. No cambian los nombres del menú.
+- **Espacio entre secciones**: en «Títulos y espacios» se elige, en píxeles, el margen de
+  arriba y abajo de cada sección en móvil y en ordenador (0 a 240; por defecto 28 y 68). Se
+  guarda en `sectionSpacing` (`{ mobile, desktop }`), en `profile.json`.
 - **«View more» de la galería**: en la sección Galería se elige cuántas fotos se ven antes
   del botón «View more» (por defecto 8; 0 = todas, sin botón). Se guarda en `galleryLimit`,
   en `profile.json`. Al ampliar una foto se puede pasar por todas, también las ocultas.

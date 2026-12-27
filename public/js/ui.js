@@ -92,6 +92,14 @@ const UI = (() => {
     });
   }
 
+  /** Espacio entre secciones elegido en el panel (px en móvil y en ordenador). */
+  function applySpacing(p) {
+    for (const [key, prop] of [['mobile', '--section-m'], ['desktop', '--section-d']]) {
+      const v = p.sectionSpacing?.[key];
+      if (Number.isFinite(v)) document.documentElement.style.setProperty(prop, String(Math.min(240, Math.max(0, v))));
+    }
+  }
+
   function emptyState(text) {
     return `<li class="empty">${esc(text)}</li>`;
   }
@@ -136,5 +144,5 @@ const UI = (() => {
     $$('.section').forEach(s => { s.classList.add('reveal'); io.observe(s); });
   }
 
-  return { esc, $, $$, img, frameVars, safeUrl, fmt, eventItem, applySectionTitles, emptyState, errorState, initHeader, initReveal };
+  return { esc, $, $$, img, frameVars, safeUrl, fmt, eventItem, applySectionTitles, applySpacing, emptyState, errorState, initHeader, initReveal };
 })();
