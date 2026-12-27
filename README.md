@@ -91,6 +91,7 @@ El panel está en español; lo que Sara escribe se publica tal cual en la web, e
 | Sección | Qué se edita |
 |---|---|
 | Portada y biografía | Foto de portada, textos de la portada (nombre, voz, frase: contenido, posición, alineación y tamaño), retrato (con su encuadre), párrafos de la biografía y repertorio |
+| Títulos | Texto pequeño y título de cada sección (y de la página del calendario) y su tamaño; vacío = no aparece |
 | Galería | Subida múltiple de fotos, encuadre, pie, crédito del fotógrafo, formato y orden |
 | Vídeos | Se pega el enlace de YouTube; título, subtítulo y crédito |
 | Agenda | Actuaciones; se ordenan solas por fecha y pasan a «Past» cuando la fecha ya ha pasado |
@@ -119,6 +120,10 @@ Detalles:
   «Colocar en»). Se guarda en `heroName`, `heroVoice`, `tagline` y `heroLayout`
   (`{ align, desktop: {x, y}, mobile: {x, y}, nameSize, voiceSize, taglineSize }`, x/y en %).
   La vista de móvil se aplica en pantallas de hasta 700 px de ancho.
+- **Títulos de las secciones**: se guardan en `sections` (`{ biography, gallery, videos,
+  calendar, contact, calendarPage }`, cada uno `{ eyebrow, title, eyebrowSize, titleSize }`,
+  tamaños de 0.5 a 2.5); el título de la biografía sigue en `bioTitle`. Si faltan, se usan
+  los textos originales. No cambian los nombres del menú.
 - Los cambios no se publican hasta pulsar **Guardar cambios** (o Ctrl+S). Si se cierra
   la pestaña con cambios pendientes, el navegador avisa.
 - Cada guardado crea una copia de seguridad en `data/backups/` (se conservan las 30

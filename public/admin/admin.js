@@ -123,7 +123,6 @@
           frame: { key: 'portraitFrame', default: { x: 50, y: 50, zoom: 1 }, views: () => [
             { label: 'Ordenador y móvil', ratio: 4 / 5 },
           ] } },
-        { key: 'bioTitle', label: 'Título de la biografía', type: 'text' },
         { key: 'bio', label: 'Biografía', type: 'paragraphs', help: 'Los dos primeros párrafos se ven siempre; el resto aparece al pulsar «Read more».' },
         {
           key: 'repertoire', label: 'Repertorio destacado', type: 'list', addLabel: 'Añadir papel',
@@ -135,6 +134,18 @@
             { key: 'composer', label: 'Compositor', type: 'text', placeholder: 'W. A. Mozart' },
           ] }],
         },
+      ],
+    },
+    {
+      id: 'titles', label: 'Títulos', file: 'profile',
+      intro: 'Los títulos de cada sección de la web: cambia el texto y el tamaño. Para quitar uno, deja su texto vacío.',
+      fields: [
+        { key: 'biography', label: 'Biografía', type: 'heading', titleKey: 'bioTitle', default: { eyebrow: 'Biography' } },
+        { key: 'gallery', label: 'Galería', type: 'heading', default: { eyebrow: 'Gallery', title: 'Photographs' } },
+        { key: 'videos', label: 'Vídeos', type: 'heading', default: { eyebrow: 'Videos', title: 'Watch & listen' } },
+        { key: 'calendar', label: 'Agenda (portada)', type: 'heading', default: { eyebrow: 'Calendar', title: 'Upcoming performances' } },
+        { key: 'contact', label: 'Contacto', type: 'heading', default: { eyebrow: 'Contact', title: 'Get in touch' } },
+        { key: 'calendarPage', label: 'Página del calendario completo', type: 'heading', default: { eyebrow: 'Calendar', title: 'Concerts & productions' } },
       ],
     },
     {
@@ -345,6 +356,8 @@
         return paragraphsField(f, obj, notify);
       case 'heroText':
         return heroTextField(f, obj, notify);
+      case 'heading':
+        return headingField(f, obj, notify);
       case 'list':
         obj[f.key] = obj[f.key] || [];
         return h('div', { class: 'field' }, h('span', { class: 'field__label' }, f.label), listField(f, obj[f.key], notify));
@@ -820,6 +833,59 @@
     return box;
   }
 
+  /**
+   * Encabezado de una sección: texto pequeño, título y sus tamaños, con vista
+   * previa. Se guarda en profile.sections[f.key]; si hay f.titleKey, el título
+   * está en ese campo del perfil (bioTitle). Un texto vacío no sale en la web.
+   */
+  function headingField(f, profile, notify) {
+    const sections = (profile.sections = profile.sections || {});
+    const defaults = { ...f.default, eyebrowSize: 1, titleSize: 1 };
+    const S = (sections[f.key] = { ...defaults, ...(sections[f.key] || {}) });
+    const [titleObj, titleKey] = f.titleKey ? [profile, f.titleKey] : [S, 'title'];
+
+    const eyebrow = h('p', { class: 'head-ed__eyebrow' });
+    const title = h('p', { class: 'head-ed__title' });
+    const none = h('p', { class: 'field__help' }, 'Esta sección saldrá sin título.');
+
+    const sizeCtl = (key, label) => {
+      const out = h('span', { class: 'framer__value' });
+      const input = h('input', { type: 'range', min: 0.5, max: 2.5, step: 0.05, 'aria-label': `Tamaño: ${label} (${f.label})`,
+        oninput: (e) => { S[key] = Number(e.target.value); notify(); paint(); } });
+      return { key, input, out, el: h('label', { class: 'hero-ed__size' }, h('span', {}, 'Tamaño'), input, out) };
+    };
+    const sizes = [sizeCtl('eyebrowSize', 'texto pequeño'), sizeCtl('titleSize', 'título')];
+
+    function paint() {
+      for (const c of sizes) { c.input.value = String(S[c.key]); c.out.textContent = `${Math.round(S[c.key] * 100)} %`; }
+      for (const [el, text, size] of [[eyebrow, S.eyebrow, S.eyebrowSize], [title, titleObj[titleKey], S.titleSize]]) {
+        el.textContent = text || '';
+        el.hidden = !String(text || '').trim();
+        el.style.setProperty('--size', String(size));
+      }
+      none.hidden = !(eyebrow.hidden && title.hidden);
+    }
+
+    const box = h('fieldset', { class: 'group hero-ed' }, h('legend', {}, f.label));
+    // Los campos se vuelven a crear al restablecer, para que muestren el texto original
+    function build() {
+      box.replaceChildren(box.firstElementChild,
+        h('div', { class: 'row' },
+          h('div', {}, renderField({ key: 'eyebrow', label: 'Texto pequeño (encima)', type: 'text', placeholder: '(no aparece)' }, S, notify), sizes[0].el),
+          h('div', {}, renderField({ key: titleKey, label: 'Título', type: 'text', placeholder: '(no aparece)' }, titleObj, notify), sizes[1].el)),
+        h('div', { class: 'head-ed__preview' }, eyebrow, title, none),
+        h('p', { class: 'field__help' }, 'Vista previa al tamaño de un ordenador; en el móvil los títulos se reducen para que quepan.'),
+        h('div', {}, h('button', { type: 'button', class: 'btn btn--small', onclick: () => {
+          Object.assign(S, defaults); notify(); build();
+        } }, f.titleKey ? 'Restablecer texto pequeño y tamaños' : 'Restablecer')));
+      paint();
+    }
+    build();
+    watch(S, box, paint);
+    if (titleObj !== S) watch(titleObj, box, paint);
+    return box;
+  }
+
   function youtubeField(f, obj, notify, id) {
     const thumb = h('div', { class: 'media__preview media__preview--wide' });
     const err = h('p', { class: 'form-error' });
@@ -997,7 +1063,7 @@
   /* Guardar / descartar                                           */
   /* ------------------------------------------------------------ */
   const FILE_NAMES = { profile: 'Perfil', concerts: 'Agenda', videos: 'Vídeos', gallery: 'Galería' };
-  const FIELD_NAMES = { date: 'fecha', time: 'hora', tickets: 'enlace de entradas', url: 'enlace', email: 'email', src: 'foto', youtubeId: 'vídeo', hero: 'foto de portada', portrait: 'retrato', pressKit: 'dossier', heroFrame: 'encuadre de portada', heroName: 'nombre de portada', heroVoice: 'voz de portada', heroLayout: 'textos de portada', tagline: 'frase de portada', portraitFrame: 'encuadre del retrato', frame: 'encuadre', zoom: 'zoom' };
+  const FIELD_NAMES = { date: 'fecha', time: 'hora', tickets: 'enlace de entradas', url: 'enlace', email: 'email', src: 'foto', youtubeId: 'vídeo', hero: 'foto de portada', portrait: 'retrato', pressKit: 'dossier', heroFrame: 'encuadre de portada', heroName: 'nombre de portada', heroVoice: 'voz de portada', heroLayout: 'textos de portada', tagline: 'frase de portada', portraitFrame: 'encuadre del retrato', bioTitle: 'título de la biografía', title: 'título', eyebrow: 'texto pequeño', frame: 'encuadre', zoom: 'zoom' };
 
   /** Convierte "concerts[2].date: fecha no válida" en algo legible. */
   function friendlyError(msg) {

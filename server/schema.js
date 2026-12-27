@@ -115,6 +115,14 @@ const list = (item, max = 500) => (v, path) => {
   return v.map((x, i) => item(x, `${path}[${i}]`));
 };
 
+/** Encabezado de una sección: texto pequeño, título (vacíos = no se muestran) y tamaños. */
+const heading = (eyebrow, title) => obj({
+  eyebrow: strDef(120, eyebrow),
+  ...(title === undefined ? {} : { title: strDef(200, title) }),
+  eyebrowSize: num(0.5, 2.5, 1),
+  titleSize: num(0.5, 2.5, 1),
+});
+
 const schemas = {
   profile: obj({
     heroName: strDef(80, 'Sara Sío'),
@@ -129,6 +137,14 @@ const schemas = {
       taglineSize: num(0.5, 1.6, 1),
     }),
     bioTitle: str(200),
+    sections: obj({
+      biography: heading('Biography'), // su título es bioTitle
+      gallery: heading('Gallery', 'Photographs'),
+      videos: heading('Videos', 'Watch & listen'),
+      calendar: heading('Calendar', 'Upcoming performances'),
+      contact: heading('Contact', 'Get in touch'),
+      calendarPage: heading('Calendar', 'Concerts & productions'),
+    }),
     hero: media(),
     heroFrame: frame(50, 25),
     portrait: media(),

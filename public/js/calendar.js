@@ -2,6 +2,7 @@
 (() => {
   const { $, $$, eventItem, emptyState, errorState } = UI;
   UI.initHeader();
+  DataStore.get('profile').then(UI.applySectionTitles).catch(console.error);
 
   const listEl = $('[data-list="calendar"]');
   const yearSel = $('.year-select');

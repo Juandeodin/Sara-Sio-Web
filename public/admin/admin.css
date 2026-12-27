@@ -171,6 +171,11 @@ button.framer__frame:hover { box-shadow: 0 0 0 2px var(--gold); }
 .seg__btn { border: 0; background: none; padding: .4rem .8rem; font-size: .85rem; color: var(--muted); }
 .seg__btn + .seg__btn { border-left: 1px solid var(--line); }
 .seg__btn[aria-pressed="true"] { background: var(--ink); color: var(--ivory); }
+.head-ed__preview { padding: 1.2rem; background: var(--ivory); border-radius: var(--radius); overflow: hidden; overflow-wrap: break-word; }
+.head-ed__preview p { margin: 0; }
+.head-ed__eyebrow { font-size: calc(11.5px * var(--size, 1)); line-height: 1.4; letter-spacing: .32em; text-transform: uppercase; color: var(--gold); }
+.head-ed__eyebrow + .head-ed__title { margin-top: 1rem; }
+.head-ed__title { font-family: 'Cormorant Garamond', 'Times New Roman', serif; font-weight: 300; font-size: calc(57.6px * var(--size, 1)); line-height: 1.08; letter-spacing: -.01em; }
 .hero-ed__views { display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-end; }
 .hero-ed__presets { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; }
 .hero-ed__presets select { padding: .3rem .4rem; border: 1px solid var(--line); border-radius: 6px; background: #fff; font-size: .82rem; }

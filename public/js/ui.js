@@ -70,6 +70,26 @@ const UI = (() => {
       </li>`;
   }
 
+  /** Títulos de sección editados en el panel. Cada bloque [data-section] recibe
+   *  su texto pequeño (.eyebrow), su título (.title) y sus tamaños; un texto
+   *  vacío no se muestra. El título de la biografía se guarda en bioTitle. */
+  function applySectionTitles(p) {
+    $$('[data-section]').forEach(box => {
+      const key = box.dataset.section;
+      const s = p.sections?.[key] || {};
+      const texts = { eyebrow: s.eyebrow, title: key === 'biography' ? p.bioTitle || '' : s.title };
+      const shown = Object.entries(texts).map(([cls, text]) => {
+        const el = $(`.${cls}`, box);
+        if (typeof text === 'string') el.textContent = text;
+        el.hidden = !el.textContent.trim();
+        const size = Number(s[`${cls}Size`]);
+        if (size) el.style.setProperty(`--${cls}-size`, String(Math.min(2.5, Math.max(0.5, size))));
+        return !el.hidden;
+      });
+      if (box.classList.contains('section__head')) box.hidden = !shown.some(Boolean);
+    });
+  }
+
   function emptyState(text) {
     return `<li class="empty">${esc(text)}</li>`;
   }
@@ -114,5 +134,5 @@ const UI = (() => {
     $$('.section').forEach(s => { s.classList.add('reveal'); io.observe(s); });
   }
 
-  return { esc, $, $$, img, frameVars, safeUrl, fmt, eventItem, emptyState, errorState, initHeader, initReveal };
+  return { esc, $, $$, img, frameVars, safeUrl, fmt, eventItem, applySectionTitles, emptyState, errorState, initHeader, initReveal };
 })();

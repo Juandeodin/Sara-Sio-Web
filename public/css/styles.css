@@ -50,13 +50,16 @@ p { margin: 0 0 1em; }
 :focus-visible { outline: 1px solid var(--gold); outline-offset: 3px; }
 
 /* ---------- Tipografía común ---------- */
+/* --eyebrow-size / --title-size: tamaño elegido en el panel (1 = normal). El
+   tope en vw evita que un título muy grande se salga de la pantalla del móvil. */
 .eyebrow {
-  font-size: .72rem; letter-spacing: .32em; text-transform: uppercase;
+  font-size: min(calc(.72rem * var(--eyebrow-size, 1)), max(.72rem, 7vw)); line-height: 1.4; overflow-wrap: break-word; letter-spacing: .32em; text-transform: uppercase;
   color: var(--gold); margin-bottom: 1rem; font-weight: 400;
 }
 .title {
   font-family: var(--serif); font-weight: 300;
-  font-size: clamp(2.3rem, 5vw, 3.6rem); line-height: 1.08; letter-spacing: -.01em;
+  font-size: min(calc(clamp(2.3rem, 5vw, 3.6rem) * var(--title-size, 1)), max(2.3rem, 14vw));
+  line-height: 1.08; letter-spacing: -.01em; overflow-wrap: break-word;
 }
 .subtitle {
   font-size: .72rem; letter-spacing: .24em; text-transform: uppercase;
